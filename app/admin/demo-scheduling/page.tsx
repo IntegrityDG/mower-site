@@ -11,7 +11,7 @@ import {
   selectDemoRequestForCalendarDate,
   type DemoRequestFilter,
 } from "@/lib/demo-scheduling/admin-state";
-import { demoAreaAssignmentDisplay, serviceDateParts } from "@/lib/demo-scheduling/area-planning";
+import { demoAreaAssignmentDisplay, demoDayPlanDateRange, MAX_BULK_DAY_PLANS, serviceDateParts } from "@/lib/demo-scheduling/area-planning";
 import { CUSTOM_DEMO_AREA_ID } from "@/lib/demo-scheduling/public-area-planning";
 import type { AvailabilityException, AvailabilityRule, DemoAreaAssignment, DemoRequest, DemoServiceArea, DemoServiceAreaCity } from "@/lib/demo-scheduling/types";
 import AdminAppointmentOperations from "@/components/services-scheduling/AdminAppointmentOperations";
@@ -52,7 +52,16 @@ export default function DemoSchedulingAdmin() {
   const [denial, setDenial] = useState("Unfortunately, that requested time is unavailable. Please return to the website and choose another available time.");
   const [requestState] = useState(() => new DemoSchedulingAdminRequestState());
   const [selectedDate, setSelectedDate] = useState(() => localDateKey(new Date()));
-  const [dayPlanDraft, setDayPlanDraft] = useState<DayPlanDraft>(emptyDayPlan);
+  const [singlePlanDraft, setSinglePlanDraft] = useState<DayPlanDraft>(emptyDayPlan);
+  const [bulkPlanDraft, setBulkPlanDraft] = useState<DayPlanDraft>(emptyDayPlan);
+  const [bulkMode, setBulkMode] = useState(false);
+  const [bulkDates, setBulkDates] = useState<string[]>([]);
+  const [rangeStart, setRangeStart] = useState("");
+  const [rangeEnd, setRangeEnd] = useState("");
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState("");
+  const dayPlanDraft = bulkMode ? bulkPlanDraft : singlePlanDraft;
+  const setDayPlanDraft = bulkMode ? setBulkPlanDraft : setSinglePlanDraft;
   const [managedAreaId, setManagedAreaId] = useState("");
 
   function applyPayload(payload: Payload, reconcileSelection: boolean) {
@@ -94,7 +103,7 @@ export default function DemoSchedulingAdmin() {
 
   const selectedAssignment = data.areaAssignments.find((assignment) => assignment.serviceDate === selectedDate) ?? null;
   useEffect(() => {
-    setDayPlanDraft(selectedAssignment ? { regionId: selectedAssignment.regionId, cityId: selectedAssignment.cityId ?? "", customCity: selectedAssignment.customCity ?? "", internalNote: selectedAssignment.internalNote ?? "" } : emptyDayPlan);
+    setSinglePlanDraft(selectedAssignment ? { regionId: selectedAssignment.regionId, cityId: selectedAssignment.cityId ?? "", customCity: selectedAssignment.customCity ?? "", internalNote: selectedAssignment.internalNote ?? "" } : emptyDayPlan);
   }, [selectedAssignment, selectedDate]);
 
   async function login(event: FormEvent) {
@@ -142,8 +151,76 @@ export default function DemoSchedulingAdmin() {
     if (response.ok) { event.currentTarget.reset(); await load(); }
   }
 
+  function addBulkDates(dates: string[]) {
+    const next = [...new Set([...bulkDates, ...dates])].sort();
+    if (next.length > MAX_BULK_DAY_PLANS) {
+      setBulkMessage(`Select up to ${MAX_BULK_DAY_PLANS} dates at a time.`);
+      return;
+    }
+    setBulkDates(next);
+    setBulkMessage("");
+  }
+
+  function toggleBulkDate(date: string) {
+    if (bulkDates.includes(date)) {
+      setBulkDates(bulkDates.filter((item) => item !== date));
+      setBulkMessage("");
+    } else addBulkDates([date]);
+  }
+
+  function addDateRange() {
+    const dates = demoDayPlanDateRange(rangeStart, rangeEnd);
+    if (!dates) {
+      setBulkMessage(`Choose a valid start and end date, within ${MAX_BULK_DAY_PLANS} days inclusive.`);
+      return;
+    }
+    addBulkDates(dates);
+  }
+
+  async function applyBulkDayPlans() {
+    if (bulkSaving || !bulkDates.length) return;
+    if (bulkOverwriteCount && !window.confirm(
+      `Replace the existing location on ${bulkOverwriteCount} of ${bulkDates.length} selected dates? Individual day notes will be kept.`,
+    )) return;
+
+    setBulkSaving(true);
+    setBulkMessage("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/demo-scheduling/day-plans", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          serviceDates: bulkDates,
+          regionId: bulkPlanDraft.regionId,
+          cityId: customAreaSelected ? null : bulkPlanDraft.cityId || null,
+          customCity: bulkPlanDraft.customCity.trim() || null,
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !Array.isArray(payload.assignments)) {
+        setBulkMessage(payload.error ?? "Could not verify the save. Reload the calendar before trying again.");
+        return;
+      }
+      const saved = new Map<string, DemoAreaAssignment>(
+        (payload.assignments as DemoAreaAssignment[]).map((assignment) => [assignment.serviceDate, assignment]),
+      );
+      setData((current) => ({ ...current, areaAssignments: [
+        ...current.areaAssignments.filter((assignment) => !saved.has(assignment.serviceDate)),
+        ...saved.values(),
+      ] }));
+      setBulkDates([]);
+      setBulkMessage(`Location saved for ${saved.size} ${saved.size === 1 ? "date" : "dates"}.`);
+    } catch {
+      setBulkMessage("Could not verify the save. Reload the calendar before trying again.");
+    } finally {
+      setBulkSaving(false);
+    }
+  }
+
   async function saveDayPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (bulkMode) { await applyBulkDayPlans(); return; }
     const response = await fetch("/api/admin/demo-scheduling/day-plans", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ serviceDate: selectedDate, regionId: dayPlanDraft.regionId, cityId: customAreaSelected ? null : dayPlanDraft.cityId || null, customCity: dayPlanDraft.customCity.trim() || null, internalNote: dayPlanDraft.internalNote || null }) });
     const payload = await response.json().catch(() => ({}));
     setMessage(response.ok ? (selectedAssignment ? "Day Plan updated." : "Day Plan saved.") : payload.error ?? "Day Plan could not be saved.");
@@ -189,10 +266,16 @@ export default function DemoSchedulingAdmin() {
     return map;
   }, new Map()), [data.requests]);
   const assignmentByDay = useMemo(() => new Map(data.areaAssignments.map((assignment) => [assignment.serviceDate, assignment])), [data.areaAssignments]);
+  const bulkOverwriteCount = bulkDates.filter((date) => {
+    const assignment = assignmentByDay.get(date);
+    return assignment && (assignment.regionId !== bulkPlanDraft.regionId ||
+      assignment.cityId !== (bulkPlanDraft.cityId || null) ||
+      assignment.customCity !== (bulkPlanDraft.customCity.trim() || null));
+  }).length;
   const selectedDateRequests = byDay.get(selectedDate) ?? [];
   const customAreaSelected = dayPlanDraft.regionId === CUSTOM_DEMO_AREA_ID;
-  const availableAreas = data.serviceAreas.filter((area) => area.active || area.id === selectedAssignment?.regionId);
-  const availableCities = data.serviceAreaCities.filter((city) => city.regionId === dayPlanDraft.regionId && (city.active || city.id === selectedAssignment?.cityId));
+  const availableAreas = data.serviceAreas.filter((area) => area.active || (!bulkMode && area.id === selectedAssignment?.regionId));
+  const availableCities = data.serviceAreaCities.filter((city) => city.regionId === dayPlanDraft.regionId && (city.active || (!bulkMode && city.id === selectedAssignment?.cityId)));
   const manageableAreas = data.serviceAreas.filter((area) => area.id !== CUSTOM_DEMO_AREA_ID);
   const managedArea = manageableAreas.find((area) => area.id === managedAreaId) ?? null;
   const managedCities = data.serviceAreaCities.filter((city) => city.regionId === managedAreaId);
@@ -206,21 +289,46 @@ export default function DemoSchedulingAdmin() {
 
     <section className="mt-8 rounded-[2rem] bg-white p-5 shadow-sm sm:p-7">
       <div className="flex items-center justify-between gap-2"><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1))} className="min-h-11 rounded-xl border px-3 font-bold sm:px-4">Previous</button><h2 className="text-center text-lg font-black sm:text-xl">{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h2><button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1))} className="min-h-11 rounded-xl border px-3 font-bold sm:px-4">Next</button></div>
+      <div className="mt-4">
+        <button type="button" aria-pressed={bulkMode} disabled={bulkSaving}
+          onClick={() => { setBulkMode(!bulkMode); setBulkDates([]); setRangeStart(""); setRangeEnd(""); setBulkPlanDraft(emptyDayPlan); setBulkMessage(""); }}
+          className="min-h-11 rounded-xl border px-4 font-bold">
+          {bulkMode ? "Back to single-date editing" : "Select multiple dates"}
+        </button>
+        {bulkMode && <div className="mt-3 space-y-3">
+          <p className="text-sm text-slate-700">Tap dates to select or deselect them, or add a date range. Selections stay when you switch months.</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-sm font-bold">Start date<input type="date" value={rangeStart} disabled={bulkSaving} onChange={(event) => setRangeStart(event.target.value)} className="mt-1 block rounded-lg border p-2" /></label>
+            <label className="text-sm font-bold">End date<input type="date" value={rangeEnd} disabled={bulkSaving} onChange={(event) => setRangeEnd(event.target.value)} className="mt-1 block rounded-lg border p-2" /></label>
+            <button type="button" disabled={bulkSaving || !rangeStart || !rangeEnd} onClick={addDateRange} className="min-h-11 rounded-lg border px-3 font-bold disabled:opacity-50">Add date range</button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <p aria-live="polite" className="font-bold">{bulkDates.length} selected</p>
+            {bulkDates.length > 0 && <button type="button" disabled={bulkSaving} onClick={() => { setBulkDates([]); setBulkMessage(""); }} className="text-sm font-bold underline">Clear selection</button>}
+          </div>
+          {bulkDates.length > 0 && <details><summary className="cursor-pointer text-sm font-semibold">Review selected dates</summary>
+            <ul className="mt-2 flex flex-wrap gap-2">{bulkDates.map((date) => <li key={date}>
+              <button type="button" aria-label={`Remove ${date}`} disabled={bulkSaving} onClick={() => toggleBulkDate(date)} className="rounded-lg border px-2 py-1 text-sm">{date} ×</button>
+            </li>)}</ul>
+          </details>}
+        </div>}
+      </div>
       <div className="mt-5 overflow-x-auto pb-2"><div className="grid min-w-[42rem] grid-cols-7 gap-1 text-center text-xs font-black">{weekdays.map((day) => <span key={day}>{day.slice(0, 3)}</span>)}{Array.from({ length: first }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: days }, (_, index) => {
         const date = `${monthPrefix}-${String(index + 1).padStart(2, "0")}`;
         const rows = byDay.get(date) ?? [];
         const occupancyCount = demoCalendarOccupancyCount(rows);
         const display = demoAreaAssignmentDisplay(assignmentByDay.get(date), data.serviceAreas, data.serviceAreaCities);
-        return <button key={date} type="button" onClick={() => { setSelectedDate(date); setRequestView((current) => ({ ...current, selected: selectDemoRequestForCalendarDate(rows, current.filter, now) })); }} aria-label={`${date}: ${display ? `${display.regionName}${display.cityName ? `, ${display.cityName}` : ""}; ` : ""}${occupancyCount} slot-occupying demo requests`} className={`min-h-24 min-w-0 overflow-hidden rounded-lg border p-1.5 text-left align-top text-xs ${selectedDate === date ? "border-emerald-700 bg-emerald-50 ring-2 ring-emerald-200" : "bg-white"}`}><span className="block text-sm font-black">{index + 1}</span>{display && <span className="mt-1 block min-w-0"><span className="block break-words font-black leading-tight text-emerald-800">{display.regionName}</span>{display.cityName && <span className="mt-0.5 block truncate font-semibold text-slate-600">{display.cityName}</span>}</span>}{occupancyCount > 0 && <span className="mt-1 block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-black">{occupancyCount} Demo{occupancyCount === 1 ? "" : "s"}</span>}</button>;
+        return <button key={date} type="button" aria-pressed={bulkMode ? bulkDates.includes(date) : undefined} disabled={bulkMode && bulkSaving} onClick={() => { if (bulkMode) { toggleBulkDate(date); return; } setSelectedDate(date); setRequestView((current) => ({ ...current, selected: selectDemoRequestForCalendarDate(rows, current.filter, now) })); }} aria-label={`${date}: ${display ? `${display.regionName}${display.cityName ? `, ${display.cityName}` : ""}; ` : ""}${occupancyCount} slot-occupying demo requests`} className={`min-h-24 min-w-0 overflow-hidden rounded-lg border p-1.5 text-left align-top text-xs ${(bulkMode ? bulkDates.includes(date) : selectedDate === date) ? "border-emerald-700 bg-emerald-50 ring-2 ring-emerald-200" : "bg-white"}`}><span className="block text-sm font-black">{index + 1}{bulkMode && bulkDates.includes(date) ? " ✓" : ""}</span>{display && <span className="mt-1 block min-w-0"><span className="block break-words font-black leading-tight text-emerald-800">{display.regionName}</span>{display.cityName && <span className="mt-0.5 block truncate font-semibold text-slate-600">{display.cityName}</span>}</span>}{occupancyCount > 0 && <span className="mt-1 block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-black">{occupancyCount} Demo{occupancyCount === 1 ? "" : "s"}</span>}</button>;
       })}</div></div>
 
       <div className="mt-7 grid gap-6 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,.75fr)]">
-        <form onSubmit={saveDayPlan}>
-          <p className="text-xs font-black uppercase tracking-[.16em] text-emerald-700">Day Plan / Area Planning</p><h3 className="mt-1 text-2xl font-black">{humanServiceDate(selectedDate)}</h3><p className="mt-2 text-sm text-slate-600">Planning only. This does not change availability, blackouts, or appointments.</p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="font-bold">Area / Region <span className="text-red-700">*</span><select required value={dayPlanDraft.regionId} onChange={(event) => setDayPlanDraft((current) => ({ ...current, regionId: event.target.value, cityId: "", customCity: "" }))} className="mt-2 w-full rounded-xl border bg-white p-3"><option value="">Choose an area</option>{availableAreas.map((area) => <option key={area.id} value={area.id}>{area.name}{area.id === CUSTOM_DEMO_AREA_ID ? " (Reserved)" : area.active ? "" : " (Inactive)"}</option>)}</select></label>{!customAreaSelected && <label className="font-bold">Specific City <span className="font-medium text-slate-500">(optional)</span><select value={dayPlanDraft.cityId} onChange={(event) => setDayPlanDraft((current) => ({ ...current, cityId: event.target.value, customCity: event.target.value ? "" : current.customCity }))} disabled={!dayPlanDraft.regionId} className="mt-2 w-full rounded-xl border bg-white p-3 disabled:bg-slate-100"><option value="">No specific city</option>{availableCities.map((city) => <option key={city.id} value={city.id}>{city.name}{city.stateAbbreviation ? `, ${city.stateAbbreviation}` : ""}{city.active ? "" : " (Inactive)"}</option>)}</select></label>}<label className={`font-bold ${customAreaSelected ? "" : "sm:col-span-2"}`}>{customAreaSelected ? <>Custom Location <span className="text-red-700">*</span></> : <>Or enter a custom city <span className="font-medium text-slate-500">(optional)</span></>}<input value={dayPlanDraft.customCity} required={customAreaSelected} placeholder={customAreaSelected ? "Nashville, TN" : undefined} maxLength={120} onChange={(event) => setDayPlanDraft((current) => ({ ...current, customCity: event.target.value, cityId: event.target.value || customAreaSelected ? "" : current.cityId }))} className="mt-2 w-full rounded-xl border bg-white p-3" /></label><label className="font-bold sm:col-span-2">Internal Note <span className="font-medium text-slate-500">(optional)</span><textarea rows={3} maxLength={500} value={dayPlanDraft.internalNote} onChange={(event) => setDayPlanDraft((current) => ({ ...current, internalNote: event.target.value }))} className="mt-2 w-full rounded-xl border bg-white p-3" /></label></div>
-          <div className="mt-5 flex flex-wrap gap-3"><button disabled={!dayPlanDraft.regionId} className="rounded-xl bg-emerald-700 px-5 py-3 font-black text-white disabled:opacity-50">{selectedAssignment ? "Update Day Plan" : "Save Day Plan"}</button>{selectedAssignment && <button type="button" onClick={() => void clearDayPlan()} className="rounded-xl border border-red-300 bg-white px-5 py-3 font-black text-red-700">Clear Area Assignment</button>}</div>
+        <form onSubmit={saveDayPlan}><fieldset disabled={bulkSaving} className="min-w-0">
+          <p className="text-xs font-black uppercase tracking-[.16em] text-emerald-700">Day Plan / Area Planning</p><h3 className="mt-1 text-2xl font-black">{bulkMode ? "Set location for selected dates" : humanServiceDate(selectedDate)}</h3><p className="mt-2 text-sm text-slate-600">Planning only. This does not change availability, blackouts, or appointments.</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="font-bold">Area / Region <span className="text-red-700">*</span><select required value={dayPlanDraft.regionId} onChange={(event) => setDayPlanDraft((current) => ({ ...current, regionId: event.target.value, cityId: "", customCity: "" }))} className="mt-2 w-full rounded-xl border bg-white p-3"><option value="">Choose an area</option>{availableAreas.map((area) => <option key={area.id} value={area.id}>{area.name}{area.id === CUSTOM_DEMO_AREA_ID ? " (Reserved)" : area.active ? "" : " (Inactive)"}</option>)}</select></label>{!customAreaSelected && <label className="font-bold">Specific City <span className="font-medium text-slate-500">(optional)</span><select value={dayPlanDraft.cityId} onChange={(event) => setDayPlanDraft((current) => ({ ...current, cityId: event.target.value, customCity: event.target.value ? "" : current.customCity }))} disabled={!dayPlanDraft.regionId} className="mt-2 w-full rounded-xl border bg-white p-3 disabled:bg-slate-100"><option value="">No specific city</option>{availableCities.map((city) => <option key={city.id} value={city.id}>{city.name}{city.stateAbbreviation ? `, ${city.stateAbbreviation}` : ""}{city.active ? "" : " (Inactive)"}</option>)}</select></label>}<label className={`font-bold ${customAreaSelected ? "" : "sm:col-span-2"}`}>{customAreaSelected ? <>Custom Location <span className="text-red-700">*</span></> : <>Or enter a custom city <span className="font-medium text-slate-500">(optional)</span></>}<input value={dayPlanDraft.customCity} required={customAreaSelected} placeholder={customAreaSelected ? "Nashville, TN" : undefined} maxLength={120} onChange={(event) => setDayPlanDraft((current) => ({ ...current, customCity: event.target.value, cityId: event.target.value || customAreaSelected ? "" : current.cityId }))} className="mt-2 w-full rounded-xl border bg-white p-3" /></label>{!bulkMode && <label className="font-bold sm:col-span-2">Internal Note <span className="font-medium text-slate-500">(optional)</span><textarea rows={3} maxLength={500} value={dayPlanDraft.internalNote} onChange={(event) => setDayPlanDraft((current) => ({ ...current, internalNote: event.target.value }))} className="mt-2 w-full rounded-xl border bg-white p-3" /></label>}</div>
+          <div className="mt-5 flex flex-wrap gap-3"><button disabled={!dayPlanDraft.regionId || (bulkMode && !bulkDates.length)} className="rounded-xl bg-emerald-700 px-5 py-3 font-black text-white disabled:opacity-50">{bulkMode ? (bulkSaving ? "Saving…" : "Apply to selected dates") : selectedAssignment ? "Update Day Plan" : "Save Day Plan"}</button>{!bulkMode && selectedAssignment && <button type="button" onClick={() => void clearDayPlan()} className="rounded-xl border border-red-300 bg-white px-5 py-3 font-black text-red-700">Clear Area Assignment</button>}</div></fieldset>
         </form>
-        <div className="rounded-2xl bg-white p-4"><h4 className="font-black">Requests on this date</h4><p className="mt-1 text-sm text-slate-600">{demoCalendarOccupancyCount(selectedDateRequests)} occupying demo request{demoCalendarOccupancyCount(selectedDateRequests) === 1 ? "" : "s"}</p><div className="mt-3 space-y-2">{selectedDateRequests.length ? selectedDateRequests.map((request) => <button key={request.id} type="button" onClick={() => setRequestView({ filter: "all", selected: request })} className="flex w-full items-center justify-between gap-2 rounded-xl border p-3 text-left text-sm"><span className="truncate font-bold">{request.customerName}</span><span className="shrink-0 text-xs font-black uppercase text-slate-500">{request.status}</span></button>) : <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No demo requests on this date.</p>}</div></div>
+        {bulkMode ? <div className="rounded-2xl bg-white p-4"><p className="text-sm text-slate-600">Existing day notes stay as they are.</p>{bulkPlanDraft.regionId && bulkOverwriteCount > 0 && <p className="mt-2 text-sm font-bold text-amber-900">{bulkOverwriteCount} existing {bulkOverwriteCount === 1 ? "location will" : "locations will"} be replaced.</p>}{bulkMessage && <p role="status" className="mt-2 font-semibold">{bulkMessage}</p>}</div> :
+        <div className="rounded-2xl bg-white p-4"><h4 className="font-black">Requests on this date</h4><p className="mt-1 text-sm text-slate-600">{demoCalendarOccupancyCount(selectedDateRequests)} occupying demo request{demoCalendarOccupancyCount(selectedDateRequests) === 1 ? "" : "s"}</p><div className="mt-3 space-y-2">{selectedDateRequests.length ? selectedDateRequests.map((request) => <button key={request.id} type="button" onClick={() => setRequestView({ filter: "all", selected: request })} className="flex w-full items-center justify-between gap-2 rounded-xl border p-3 text-left text-sm"><span className="truncate font-bold">{request.customerName}</span><span className="shrink-0 text-xs font-black uppercase text-slate-500">{request.status}</span></button>) : <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No demo requests on this date.</p>}</div></div>}
       </div>
     </section>
 

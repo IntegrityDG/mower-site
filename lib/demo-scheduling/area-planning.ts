@@ -1,12 +1,14 @@
 import type {
   DemoAreaAssignment,
   DemoAreaAssignmentInput,
+  BulkDemoAreaAssignmentInput,
   DemoServiceArea,
   DemoServiceAreaCity,
   DemoServiceAreaCityInput,
   DemoServiceAreaInput,
 } from "./types";
 import { CUSTOM_DEMO_AREA_ID } from "./public-area-planning";
+import { addDays } from "./time";
 
 export const DEMO_AREA_NAME_MAX_LENGTH = 120;
 export const DEMO_AREA_DESCRIPTION_MAX_LENGTH = 500;
@@ -58,6 +60,44 @@ export function validateDemoAreaAssignment(input: unknown): { ok: true; value: D
   if (cityId && customCity) return { ok: false, error: "Choose a saved city or enter a custom city, not both." };
   if (internalNote === undefined || internalNote !== null && internalNote.length > DEMO_AREA_NOTE_MAX_LENGTH) return { ok: false, error: `Internal Note must be ${DEMO_AREA_NOTE_MAX_LENGTH} characters or fewer.` };
   return { ok: true, value: { serviceDate, regionId, cityId, customCity, internalNote } };
+}
+
+export const MAX_BULK_DAY_PLANS = 62;
+
+export function demoDayPlanDateRange(start: string, end: string): string[] | null {
+  if (!isDemoServiceDate(start) || !isDemoServiceDate(end) || start > end || +start.slice(0, 4) < 100) return null;
+  const dates: string[] = [];
+  for (let date = start; date <= end;) {
+    if (dates.length === MAX_BULK_DAY_PLANS) return null;
+    dates.push(date);
+    if (date === end) break;
+    date = addDays(date, 1);
+  }
+  return dates;
+}
+
+export function validateBulkDemoAreaAssignment(input: unknown): { ok: true; value: BulkDemoAreaAssignmentInput } | { ok: false; error: string } {
+  const body = record(input);
+  const dates = body?.serviceDates;
+  if (!Array.isArray(dates) || dates.length < 1 || dates.length > MAX_BULK_DAY_PLANS ||
+      dates.some((date) => typeof date !== "string" || !isDemoServiceDate(date) || date.startsWith("0000"))) {
+    return { ok: false, error: `Select between 1 and ${MAX_BULK_DAY_PLANS} valid service dates.` };
+  }
+  const parsed = validateDemoAreaAssignment({ serviceDate: dates[0], regionId: body?.regionId, cityId: body?.cityId, customCity: body?.customCity });
+  if (!parsed.ok) return parsed;
+  const { regionId, cityId, customCity } = parsed.value;
+  return { ok: true, value: { serviceDates: [...new Set<string>(dates)].sort(), regionId, cityId, customCity } };
+}
+
+export function bulkDemoAreaAssignmentRows(value: BulkDemoAreaAssignmentInput, updatedAt: string) {
+  // Only these columns are updated on conflict. Omitting internal_note preserves each date's note.
+  return value.serviceDates.map((serviceDate) => ({
+    service_date: serviceDate,
+    region_id: value.regionId,
+    city_id: value.cityId,
+    custom_city: value.customCity,
+    updated_at: updatedAt,
+  }));
 }
 
 export function validateDemoServiceArea(input: unknown): { ok: true; value: DemoServiceAreaInput } | { ok: false; error: string } {

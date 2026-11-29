@@ -2,6 +2,7 @@ import "server-only";
 import { getSupabaseServiceClient } from "@/lib/supabase";
 import { DEMO_APPOINTMENT_BUFFER_MINUTES } from "@/lib/scheduling/config";
 import { addDays, centralLocalToUtc } from "./time";
+import { bulkDemoAreaAssignmentRows } from "./area-planning";
 import { excludeInstallationConflicts } from "@/lib/scheduling/availability";
 import { generateAvailableSlots } from "./availability";
 import { CUSTOM_DEMO_AREA_ID, toPublicDemoAreaPlanning } from "./public-area-planning";
@@ -10,6 +11,7 @@ import type {
   AvailabilityRule,
   DemoAreaAssignment,
   DemoAreaAssignmentInput,
+  BulkDemoAreaAssignmentInput,
   DemoRequest,
   DemoServiceArea,
   DemoServiceAreaCity,
@@ -107,6 +109,28 @@ export async function saveDemoAreaAssignment(value:DemoAreaAssignmentInput){
  const{data,error}=await c.from("demo_area_assignments").upsert({service_date:normalizedValue.serviceDate,region_id:normalizedValue.regionId,city_id:normalizedValue.cityId,custom_city:normalizedValue.customCity,internal_note:normalizedValue.internalNote,updated_at:new Date().toISOString()},{onConflict:"service_date"}).select(areaAssignmentColumns).single();
  if(error)throw error;
  return mapAreaAssignment(data as Record<string,unknown>);
+}
+
+export async function saveBulkDemoAreaAssignments(value: BulkDemoAreaAssignmentInput): Promise<DemoAreaAssignment[]> {
+  const client = getSupabaseServiceClient();
+  const { data: region, error: regionError } = await client.from("demo_service_areas").select("id,active").eq("id", value.regionId).maybeSingle();
+  if (regionError) throw regionError;
+  if (!region) throw new DemoAreaPlanningServerError("region_not_found");
+  if (!region.active) throw new DemoAreaPlanningServerError("inactive_region");
+  if (value.cityId) {
+    const { data: city, error: cityError } = await client.from("demo_service_area_cities").select("id,region_id,active").eq("id", value.cityId).maybeSingle();
+    if (cityError) throw cityError;
+    if (!city) throw new DemoAreaPlanningServerError("city_not_found");
+    if (city.region_id !== value.regionId) throw new DemoAreaPlanningServerError("city_region_mismatch");
+    if (!city.active) throw new DemoAreaPlanningServerError("inactive_city");
+  }
+
+  // One statement, with location fields only: the existing note is never read and written back.
+  const { data, error } = await client.from("demo_area_assignments")
+    .upsert(bulkDemoAreaAssignmentRows(value, new Date().toISOString()), { onConflict: "service_date", defaultToNull: false })
+    .select(areaAssignmentColumns);
+  if (error) throw error;
+  return (data ?? []).map((row) => mapAreaAssignment(row as Record<string, unknown>));
 }
 
 export async function clearDemoAreaAssignment(serviceDate:string){
