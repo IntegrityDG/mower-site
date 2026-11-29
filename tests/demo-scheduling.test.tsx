@@ -661,7 +661,7 @@ test("every area-planning mutation route reuses existing IDS admin authenticatio
     "app/api/admin/demo-scheduling/areas/[id]/cities/route.ts",
     "app/api/admin/demo-scheduling/areas/[id]/cities/[cityId]/route.ts",
   ]) assert.match(source(route), /isReviewAdmin/);
-  assert.equal((areaPlanningHandlers.match(/if \(!\(await dependencies\.isAdmin\(\)\)\) return unauthorized\(\)/g) ?? []).length, 6);
+  assert.equal((areaPlanningHandlers.match(/if \(!\(await dependencies\.isAdmin\(\)\)\) return unauthorized\(\)/g) ?? []).length, 7);
 });
 
 test("migration seeds all thirteen active regions in the requested order", () => {
@@ -707,7 +707,7 @@ test("Day Plan UI supports save, update, optional city and note, and clear", () 
   for (const copy of ["Day Plan / Area Planning", "Area / Region", "Specific City", "(optional)", "Internal Note", "Save Day Plan", "Update Day Plan", "Clear Area Assignment"]) assert.match(admin, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(admin, /cityId: customAreaSelected \? null : dayPlanDraft\.cityId \|\| null/);
   assert.match(admin, /internalNote: dayPlanDraft\.internalNote \|\| null/);
-  assert.match(admin, /serviceAreas\.filter\(\(area\) => area\.active \|\| area\.id === selectedAssignment\?\.regionId\)/);
+  assert.match(admin, /serviceAreas\.filter\(\(area\) => area\.active \|\| \(!bulkMode && area\.id === selectedAssignment\?\.regionId\)\)/);
 });
 
 test("Manage Areas supports region and city creation, editing, sort, and active state", () => {

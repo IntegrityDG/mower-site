@@ -16,6 +16,7 @@ export type AvailabilityException={id:string;startsAt:string;endsAt:string;allDa
 export type DemoServiceArea={id:string;name:string;description:string|null;active:boolean;sortOrder:number;createdAt:string;updatedAt:string};
 export type DemoServiceAreaCity={id:string;regionId:string;name:string;stateAbbreviation:string|null;active:boolean;sortOrder:number;createdAt:string;updatedAt:string};
 export type DemoAreaAssignment={id:string;serviceDate:string;regionId:string;cityId:string|null;customCity:string|null;internalNote:string|null;createdAt:string;updatedAt:string};
+export type BulkDemoAreaAssignmentInput = Pick<DemoAreaAssignmentInput, "regionId" | "cityId" | "customCity"> & { serviceDates: string[] };
 export type DemoAreaAssignmentInput={serviceDate:string;regionId:string;cityId:string|null;customCity:string|null;internalNote:string|null};
 export type DemoServiceAreaInput={name:string;description:string|null;active:boolean;sortOrder:number};
 export type DemoServiceAreaCityInput={name:string;stateAbbreviation:string|null;active:boolean;sortOrder:number};

@@ -2,12 +2,14 @@ import {
   isDemoAreaIdentifier,
   isDemoServiceDate,
   validateDemoAreaAssignment,
+  validateBulkDemoAreaAssignment,
   validateDemoServiceArea,
   validateDemoServiceAreaCity,
 } from "./area-planning";
 import type {
   DemoAreaAssignment,
   DemoAreaAssignmentInput,
+  BulkDemoAreaAssignmentInput,
   DemoServiceArea,
   DemoServiceAreaCity,
   DemoServiceAreaCityInput,
@@ -41,6 +43,18 @@ export function createDemoAreaAssignmentHandlers(dependencies: AuthDependency & 
       try { return json({ assignment: await dependencies.save(parsed.value) }); }
       catch (error) { return operationError(error, "Day Plan could not be saved."); }
     },
+  };
+}
+
+export function createBulkDemoAreaAssignmentHandler(dependencies: AuthDependency & {
+  save: (value: BulkDemoAreaAssignmentInput) => Promise<DemoAreaAssignment[]>;
+}) {
+  return async function PATCH(request: Request) {
+    if (!(await dependencies.isAdmin())) return unauthorized();
+    const parsed = validateBulkDemoAreaAssignment(await request.json().catch(() => null));
+    if (!parsed.ok) return json({ error: parsed.error }, 400);
+    try { return json({ assignments: await dependencies.save(parsed.value) }); }
+    catch (error) { return operationError(error, "Selected Day Plans could not be saved."); }
   };
 }
 
