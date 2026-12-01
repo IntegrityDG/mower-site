@@ -5,6 +5,7 @@ import { resolvePaymentAdjustments } from "./payment-pricing";
 import { applyActivePriceSchedule, selectActivePriceSchedule, type ActivePriceSchedule } from "@/lib/catalog/active-price-schedule";
 import { operationalPriceCents } from "./operational-price";
 import { yarboPackagePriceSource } from "./yarbo-package-price";
+import { SUPPORT_DEFERRED_EQUIPMENT_NOTICE } from "./optional-services";
 
 export function currentPrice(row: PriceableRow, now: number, everydayLowPriceEnabled: boolean) {
   if (row.show_public_price === false || row.contact_for_pricing) throw new CheckoutRejectionError("UNPRICED_ITEM", "A selected catalog item requires a pricing request.");
@@ -21,6 +22,13 @@ export function resolveEquipmentCatalogPricing(input: CheckoutRequest, catalog: 
   const eligibility = validateCheckoutEligibility(input, catalog, now);
   const isPreorder = eligibility.variant !== null && eligibility.variant !== undefined &&
     catalogPurchaseState(eligibility.variant, now) === "preorder";
+  // Availability comes from the server catalog, including variants inside a package.
+  const hasDeferredComponent = eligibility.packageComponents?.some(({ kind, row }) =>
+    kind === "variant" && catalogPurchaseState(row as CheckoutVariantRow, now) !== "available"
+  );
+  if (input.optionalServices?.remoteSupport && (isPreorder || hasDeferredComponent)) {
+    throw new CheckoutRejectionError("INCOMPATIBLE_SELECTION", SUPPORT_DEFERRED_EQUIPMENT_NOTICE);
+  }
   const preorder = isPreorder && eligibility.variant ? {
     coreName: eligibility.variant.name,
     startsAt: hasOngoingPreorder(eligibility.variant) ? null : eligibility.variant.sale_starts_at,

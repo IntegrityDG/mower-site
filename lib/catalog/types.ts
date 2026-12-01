@@ -156,6 +156,7 @@ export type CatalogPackageItem = {
     name: string;
     slug: string;
     isAvailable: boolean;
+    purchaseState?: import("./preorder").PurchaseState;
   } | null;
   quantity: number;
   includedInPackagePrice: boolean;

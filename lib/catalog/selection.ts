@@ -142,6 +142,15 @@ export function resolveBuildSelection(
   };
 }
 
+export function buildHasDeferredEquipment(build: ReturnType<typeof resolveBuildSelection>) {
+  const variant = build.isYarboIndividualEquipment && !build.yarboCoreSelected ? null : build.selectedVariant;
+  const variantNotAvailableNow = variant && (!variant.isAvailable ||
+    (variant.purchaseState != null ? variant.purchaseState !== "available" : variant.publicStatus === "coming_soon" || variant.publicStatus === "unavailable"));
+  return Boolean(variantNotAvailableNow || build.selectedPackage?.items.some(({ component, option }) =>
+    component ? !component.isAvailable || (component.purchaseState != null && component.purchaseState !== "available") : option?.isAvailable !== true
+  ));
+}
+
 export function resolveServiceSelections(
   product: CatalogProduct & { services: CatalogService[] },
   selections: ServiceSelection[]
