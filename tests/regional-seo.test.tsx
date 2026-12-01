@@ -46,11 +46,11 @@ test("seven new titles and descriptions are unique across existing indexable pag
   }
 });
 
-test("sitemap preserves prior batches and contains only the 35 approved public routes", () => {
+test("sitemap preserves prior batches and contains only the 37 approved public routes", () => {
   const urls = sitemap().map((entry) => entry.url);
   const paths = CURRENT_SITEMAP_PATHS;
-  assert.equal(urls.length, 35);
-  assert.equal(new Set(urls).size, 35);
+  assert.equal(urls.length, 37);
+  assert.equal(new Set(urls).size, 37);
   assert.deepEqual(urls.sort(), paths.map((path) => new URL(path, SEO_ORIGIN).href).sort());
   for (const url of urls) assert.doesNotMatch(url, /[?#]|\/admin|\/login|\/member|\/received|\/checkout|\/project-quote/);
 });
