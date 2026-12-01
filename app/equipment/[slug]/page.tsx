@@ -14,6 +14,7 @@ import ProductBuildCta from "@/components/equipment/ProductBuildCta";
 import ProductPageSections from "@/components/equipment/ProductPageSections";
 import QuoteOnlyNotice from "@/components/equipment/QuoteOnlyNotice";
 import YarboInformationSections from "@/components/equipment/YarboInformationSections";
+import YarboWinterSpotlight from "@/components/equipment/YarboWinterSpotlight";
 import YarboStartingPriceDisplay from "@/components/equipment/YarboStartingPriceDisplay";
 import BreadcrumbJsonLd, { EQUIPMENT_BREADCRUMB, HOME_BREADCRUMB } from "@/components/seo/BreadcrumbJsonLd";
 import { priceLabel } from "@/lib/catalog/pricing";
@@ -239,6 +240,7 @@ function YarboProductPage({ product }: { product: CatalogProduct }) {
             />
           </div>
 
+          <YarboWinterSpotlight />
           <YarboInformationSections product={product} />
 
           <ProductNextSteps />

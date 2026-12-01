@@ -46,11 +46,11 @@ GUIDE_SEO_CASES.forEach((expected, index) => {
   });
 });
 
-test("Batch 5 sitemap is exactly 35 approved routes with all prior 27 preserved", () => {
+test("Batch 5 sitemap is exactly 37 approved routes with all prior 27 preserved", () => {
   const urls = sitemap().map((entry) => entry.url);
   assert.equal(APPROVED_SEO_PATHS.length, 27);
-  assert.equal(urls.length, 35);
-  assert.equal(new Set(urls).size, 35);
+  assert.equal(urls.length, 37);
+  assert.equal(new Set(urls).size, 37);
   assert.deepEqual(urls.sort(), CURRENT_SITEMAP_PATHS.map((path) => new URL(path, SEO_ORIGIN).href).sort());
   for (const path of APPROVED_SEO_PATHS) assert.ok(urls.includes(new URL(path, SEO_ORIGIN).href));
   for (const url of urls) assert.doesNotMatch(url, /[?#]|\/admin|\/login|\/member|\/received|\/checkout|\/project-quote/);

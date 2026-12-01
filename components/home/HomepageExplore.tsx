@@ -1,4 +1,5 @@
 import Link from "next/link";
+import YarboWinterSpotlight from "@/components/equipment/YarboWinterSpotlight";
 
 const linkClass = "rounded-sm font-semibold text-emerald-800 underline decoration-emerald-600 underline-offset-4 hover:text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-800";
 
@@ -40,6 +41,7 @@ export default function HomepageExplore() {
           </div>
         </div>
       </div>
+      <YarboWinterSpotlight />
     </section>
   );
 }

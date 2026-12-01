@@ -14,6 +14,7 @@ import ProductBuildCta from "../../components/equipment/ProductBuildCta";
 import ProductPageSections from "../../components/equipment/ProductPageSections";
 import QuoteOnlyNotice from "../../components/equipment/QuoteOnlyNotice";
 import YarboInformationSections from "../../components/equipment/YarboInformationSections";
+import YarboWinterSpotlight from "../../components/equipment/YarboWinterSpotlight";
 import YarboStartingPriceDisplay from "../../components/equipment/YarboStartingPriceDisplay";
 import BreadcrumbJsonLd, * as breadcrumb from "../../components/seo/BreadcrumbJsonLd";
 import * as pricing from "../../lib/catalog/pricing";
@@ -45,6 +46,7 @@ export function equipmentProductPage(catalog: CatalogResponse | Error) {
       "@/components/equipment/ProductPageSections": ProductPageSections,
       "@/components/equipment/QuoteOnlyNotice": QuoteOnlyNotice,
       "@/components/equipment/YarboInformationSections": YarboInformationSections,
+      "@/components/equipment/YarboWinterSpotlight": YarboWinterSpotlight,
       "@/components/equipment/YarboStartingPriceDisplay": YarboStartingPriceDisplay,
       "@/components/seo/BreadcrumbJsonLd": { __esModule: true, ...breadcrumb, default: BreadcrumbJsonLd },
       "@/lib/catalog/pricing": pricing,

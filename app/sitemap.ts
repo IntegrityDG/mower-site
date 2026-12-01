@@ -10,6 +10,7 @@ const PUBLIC_ROUTES = [
   "/equipment/lymow-one-plus/5a",
   "/equipment/lymow-one-plus/10a",
   "/equipment/yarbo",
+  "/equipment/yarbo/snow-blower-gen-2",
   "/equipment/pandag-g1",
   "/services-scheduling",
   "/professional-installation",

@@ -24,6 +24,7 @@ import { isSelfServiceProduct, productRequiresAvailabilityCheck } from "@/lib/ca
 import { isPublicEquipmentProductSlug } from "@/lib/catalog/product-routing";
 import { lymowVariantPage, type LymowConfiguration } from "@/lib/catalog/lymow-variant-pages";
 import { yarboCoreCanBeSelected } from "@/lib/catalog/yarbo-core";
+import { isYarboWinterBuildSearch, yarboWinterSelectionFromSearch } from "@/lib/catalog/yarbo-winter-page";
 import {
   checkoutEndpoint,
   checkoutSubmissionKind,
@@ -373,6 +374,22 @@ export default function NationwidePurchaseFlow({
       if (page?.canPurchase) {
         setSelectedProductId(product!.id);
         setBuildSelection({ ...initialBuildSelection(product!), variantId: page.variant.id });
+      }
+      return;
+    }
+
+    const search = window.location.search;
+    if (isYarboWinterBuildSearch(search)) {
+      const product = productRequestedByBuildSearch(catalog, search);
+      const selected = product ? yarboWinterSelectionFromSearch(product, search, Date.parse(catalog.generatedAt)) : null;
+      if (product && selected) {
+        setSelectedProductId(product.id);
+        setBuildSelection(selected);
+        setStageIndex(1);
+      } else if (product) {
+        setSelectedProductId(product.id);
+        setBuildSelection(emptyBuildSelection);
+        setSubmitError("That snow package or Core is no longer available for online ordering. Recheck availability before continuing.");
       }
       return;
     }

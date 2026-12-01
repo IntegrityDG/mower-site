@@ -48,11 +48,11 @@ test("Batch 3 metadata is unique across the new guides and previous authority pa
   }
 });
 
-test("sitemap contains exactly 35 approved URLs, preserving the Batch 3 baseline", () => {
+test("sitemap contains exactly 37 approved URLs, preserving the Batch 3 baseline", () => {
   assert.equal(PRE_BATCH_THREE_PATHS.length, 23);
   const urls = sitemap().map((entry) => entry.url);
-  assert.equal(urls.length, 35);
-  assert.equal(new Set(urls).size, 35);
+  assert.equal(urls.length, 37);
+  assert.equal(new Set(urls).size, 37);
   assert.deepEqual(urls.sort(), CURRENT_SITEMAP_PATHS.map((path) => new URL(path, SEO_ORIGIN).href).sort());
   for (const url of urls) assert.doesNotMatch(url, /[?#]|\/admin|\/login|\/member|\/received|\/checkout|\/project-quote/);
 });
