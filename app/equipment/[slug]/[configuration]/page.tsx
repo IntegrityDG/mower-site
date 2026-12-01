@@ -30,11 +30,14 @@ const loadPage = cache(async (slug: string, configuration: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, configuration } = await params;
   const { page } = await loadPage(slug, configuration);
+  const current = LYMOW_VARIANT_PAGES[page.configuration].label;
+  const title = `Lymow One Plus ${current} Robotic Mower | Price & Buy | IDS`;
+  const description = `Shop the Lymow One Plus ${current} tracked robotic mower. See current pricing, compare charging options, and check regional demo and installation availability with IDS.`;
   return {
-    title: `${page.name} | Price & Purchase | IDS`,
-    description: page.description,
+    title,
+    description,
     alternates: { canonical: page.url },
-    openGraph: { title: page.name, description: page.description, url: page.url, images: [lymowImages.hero.src] },
+    openGraph: { title, description, url: page.url, images: [lymowImages.hero.src] },
   };
 }
 
@@ -73,6 +76,24 @@ export default async function LymowConfigurationPage({ params }: Props) {
             <article className="rounded-3xl border border-slate-200 bg-white p-7"><h2 className="text-2xl font-black">Included with this configuration</h2><ul className="mt-5 list-disc space-y-2 pl-5 text-slate-600">{lymowIncludedEquipment.map((item) => <li key={item}>{item}</li>)}</ul></article>
           </section>
           <p className="mt-8 leading-7 text-slate-600">Both configurations share the tracked drive, RTK + VSLAM navigation, and 16-inch dual-rotary cutting platform. <Link href="/equipment/lymow-one-plus" className="font-bold text-emerald-700 underline">See full features and specifications.</Link></p>
+          <section className="mt-10 rounded-3xl border border-emerald-200 bg-emerald-50 p-6 sm:p-8" aria-labelledby="lymow-compare-heading">
+            <h2 id="lymow-compare-heading" className="text-2xl font-black">5A vs. 10A: same mower, different charging pace</h2>
+            <p className="mt-3 max-w-3xl leading-7 text-slate-700">Choose based on how often the mower needs to recharge across your mapped mowing zones, not total lot size. Both configurations include their matched charger.</p>
+            <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+              {(["5a", "10a"] as const).map((configuration) => {
+                const { label, variantSlug } = LYMOW_VARIANT_PAGES[configuration];
+                const comparison = lymowConfigurationFacts[variantSlug as keyof typeof lymowConfigurationFacts];
+                return <div key={configuration} className="rounded-2xl bg-white p-5">
+                  <dt className="font-black">{label} configuration {configuration === page.configuration && <span className="ml-2 text-xs font-semibold text-emerald-800">Viewing</span>}</dt>
+                  <dd className="mt-1 text-slate-700">Charge time: {comparison.chargeTime}</dd>
+                  <dd className="text-slate-700">Estimated daily coverage: {comparison.dailyCoverage}</dd>
+                  {configuration !== page.configuration && <Link href={lymowVariantPath(configuration)} className="mt-3 inline-block font-bold text-emerald-800 underline">Check {label} price and availability</Link>}
+                </div>;
+              })}
+            </dl>
+            <p className="mt-4 text-sm text-slate-600">Daily coverage figures are manufacturer estimates. Equipment ships nationwide; local services depend on your address.</p>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3"><Link href="/services-scheduling" prefetch={false} className="font-bold text-emerald-800 underline">Request a regional demo</Link><Link href="/professional-installation" prefetch={false} className="font-bold text-emerald-800 underline">Explore professional installation</Link></div>
+          </section>
           {page.canPurchase && <section id="purchase-configuration" aria-labelledby="purchase-heading" className="mt-12 scroll-mt-6"><h2 id="purchase-heading" className="mb-3 text-3xl font-black">Build Your System — {LYMOW_VARIANT_PAGES[page.configuration].label}</h2><p className="mb-6 leading-7 text-slate-600">This purchase starts with the configuration shown above. Add eligible accessories, choose services, and review the current total before secure payment. Use the configuration links above to switch models.</p><NationwidePurchaseFlow key={page.configuration} initialCatalog={catalog} lymowConfiguration={page.configuration} /></section>}
         </div>
       </main>
