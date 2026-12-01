@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 };
 
 const choices = [
-  { core: YARBO_WINTER_CORES[0], label: "Y40", heading: "The proven Core", copy: "Start here if you want the complete snow-clearing setup without stepping up to Yarbo’s premium drive platform." },
-  { core: YARBO_WINTER_CORES[1], label: "Y40P", heading: "The premium Core", copy: "Choose the upgraded, gearbox-free drive platform if you plan to put the same Core to work in multiple seasons." },
+  { core: YARBO_WINTER_CORES[0], label: "Y40", heading: "The proven Core", copy: "Get a complete snow-clearing setup with Yarbo’s powerful original Y40 Core." },
+  { core: YARBO_WINTER_CORES[1], label: "Y40P", heading: "The premium Core", copy: "Choose the Y40P for Yarbo’s fastest Y-Series Core. Its brushless drive reaches up to 2.7 mph, nearly twice the Y40’s top driving speed." },
 ] as const;
 
 export default async function YarboWinterPage() {
