@@ -40,8 +40,8 @@ export default function WesternTennesseeRobotMowersPage() {
       <p>Review <A href="/professional-installation">professional installation and optional setup</A> for the scope of placement, mapping, transitions, schedules, testing and handover work as applicable. Published labor, materials and travel terms apply; the property address and requested scope determine the appointment review.</p>
       <p><A href="/service">Service, repair and maintenance intake</A> explains the supported-equipment and warranty process and current remote or on-site options. Installation and service have different travel policies. A purchase does not promise an on-site technician everywhere in Western Tennessee.</p>
     </Section>
-    <Section title="Nationwide sales and regional appointments">
-      <p>IDS sells equipment nationwide from its Southeast Missouri base and works with Western Tennessee buyers on regional planning. Delivery, demonstrations and hands-on work should be arranged separately, with the machine, address and current availability confirmed.</p>
+    <Section title="Lower-48 shipping and regional appointments">
+      <p>IDS ships equipment to the contiguous 48 states from its Southeast Missouri base and works with Western Tennessee buyers on regional planning. Delivery, demonstrations and hands-on work should be arranged separately, with the machine, address and current availability confirmed.</p>
       <p>This page does not establish a Memphis, Jackson or other Tennessee office. It gives property owners a useful starting point for choosing equipment and discussing support. For organizations with sites on both sides of the state line, the <A href="/robot-mowers/western-kentucky">Western Kentucky guide</A> adds a shared-use grounds perspective.</p>
     </Section>
   </AuthorityPage>;

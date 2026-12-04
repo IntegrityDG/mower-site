@@ -24,7 +24,7 @@ export default async function ServicePage() {
           Physical service and repair, including on-site work and shop drop-off,
           are available only within the IDS regional service area. Remote
           assistance is our only nationwide service, subject to eligibility and
-          current availability. Nationwide equipment sales do not include
+          current availability. Equipment shipping to the lower 48 does not include
           nationwide in-person services.
         </p>
         <ServiceTerms pricing={pricing} />

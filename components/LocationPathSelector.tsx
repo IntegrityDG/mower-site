@@ -228,7 +228,7 @@ export default function LocationPathSelector({
                 </p>
 
                 <p className="mt-2">
-                  You may still purchase equipment nationwide and request
+                  You may still purchase equipment for delivery within the lower 48 and request
                   remote setup guidance. We can also help locate an authorized
                   dealer or service provider near you when one is available.
                 </p>

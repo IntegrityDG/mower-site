@@ -9,9 +9,9 @@ const normalize = (text: string) => text.replace(/\s+/g, " ");
 const source = (path: string) => normalize(readFileSync(path, "utf8"));
 
 for (const intakeEnabled of [false, true]) {
-  test(`service overview distinguishes nationwide sales and remote assistance from regional physical work (intake=${intakeEnabled})`, async () => {
+  test(`service overview distinguishes lower-48 shipping and nationwide remote assistance from regional physical work (intake=${intakeEnabled})`, async () => {
     const html = renderToStaticMarkup(await servicesSchedulingPage(intakeEnabled)({ searchParams: Promise.resolve({}) }));
-    assert.match(html, /Equipment sales are nationwide\./);
+    assert.match(html, /Equipment ships to the contiguous 48 U\.S\. states\./);
     assert.match(html, /Demos, installation, setup, and physical service or repair are available only within the IDS regional service area\./);
     assert.match(html, /Remote assistance is our only nationwide service, subject to eligibility and availability\./);
     const cards = html.match(/<article[\s\S]*?<\/article>/g)!;
@@ -44,7 +44,7 @@ for (const eligibleCheckout of [false, true]) {
 }
 
 test("desktop and mobile footer descriptions use the same geographic distinction and retain existing regional boundaries", () => {
-  const description = "Nationwide autonomous mower sales. Demos, installation, setup, and physical service or repair are available only within the IDS regional service area. Remote assistance is our only nationwide service, subject to eligibility and availability.";
+  const description = "Autonomous mower shipping within the contiguous 48 U.S. states. Demos, installation, setup, and physical service or repair are available only within the IDS regional service area. Remote assistance is our only nationwide service, subject to eligibility and availability.";
   for (const path of ["components/home/DesktopHomepage.tsx", "components/mobile/MobileHomepage.tsx"]) {
     const text = source(path);
     assert.ok(text.includes(description), path);

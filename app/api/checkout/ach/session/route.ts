@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   try { raw = await readLimitedCheckoutBody(request); } catch { return jsonError("Invalid checkout request.", 400); }
   if (raw === null) return jsonError("Checkout request is too large.", 400);
   let input;
-  try { input = parseCheckoutRequest(JSON.parse(raw)); } catch { return jsonError("Invalid checkout request.", 400); }
+  try { input = parseCheckoutRequest(JSON.parse(raw)); } catch (error) { return error instanceof CheckoutRejectionError ? jsonError(error.message, 422) : jsonError("Invalid checkout request.", 400); }
   if (input.paymentMethod !== "ach_debit") return jsonError("ACH checkout requires ach_debit.", 400);
   try {
     const config = getStripeConfiguration();

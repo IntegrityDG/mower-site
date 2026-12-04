@@ -34,7 +34,7 @@ export default async function Page() {
           <p className="mt-5 max-w-3xl text-lg text-slate-200">
             Professional Installation and Professional Setup &amp; Optimization
             are available only within the IDS regional service area, subject to
-            IDS approval and current availability. Nationwide equipment sales do
+            IDS approval and current availability. Equipment shipping to the lower 48 does
             not include nationwide in-person services.
           </p>
           <p className="mt-5 max-w-3xl text-lg text-slate-200">

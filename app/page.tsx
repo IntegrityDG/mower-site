@@ -7,7 +7,7 @@ import { readPublicHomepageSlides } from "@/lib/homepage-slides/server";
 export const metadata: Metadata = {
   title: "Robot Mowers, Installation & Service | Integrity Distribution Systems",
   description:
-    "Explore Lymow, Yarbo and Pandag robotic mowers with IDS. Nationwide equipment sales and remote assistance; regional-only demos, installation, setup and physical service.",
+    "Shop Lymow, Yarbo and Pandag robot mowers with lower-48 shipping. IDS offers nationwide remote assistance and regional demos, installation and repair.",
   alternates: { canonical: "/" },
   openGraph: { url: "/" },
 };

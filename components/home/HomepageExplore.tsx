@@ -12,7 +12,7 @@ export default function HomepageExplore() {
             Robotic Mower Sales &amp; Regional Service
           </h1>
           <p className="mt-4 max-w-xl leading-7 text-slate-700">
-            Based in Southeast Missouri, Integrity Distribution Systems sells robotic mowers nationwide. Demos, installation, setup and hands-on service are regional only. Check availability for your address. Remote Support is available nationwide to eligible customers.
+            Based in Southeast Missouri, Integrity Distribution Systems ships robotic mowers to the contiguous 48 U.S. states. Demos, installation, setup and hands-on service are regional only. Check availability for your address. Remote Support is available nationwide to eligible customers.
           </p>
           <p className="mt-4 max-w-xl leading-7 text-slate-700">
             <Link href="/equipment" className={linkClass} prefetch={false}>Browse robotic mower equipment</Link>, including <Link href="/equipment/yarbo" className={linkClass} prefetch={false}>Yarbo</Link> and <Link href="/equipment/lymow-one-plus" className={linkClass} prefetch={false}>Lymow One Plus</Link>.

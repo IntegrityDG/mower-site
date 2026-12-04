@@ -36,7 +36,7 @@ export default function SouthernIllinoisRobotMowersPage() {
       <p>After setup, inspect the area and update the map when a fence, garden or activity space changes. Keep a plan for edge trimming, blade maintenance and any zone outside the robot’s approved work area.</p>
     </Section>
     <Section title="Working with IDS across the state line">
-      <p>IDS sells equipment nationwide from Southeast Missouri and works with Southern Illinois buyers on regional support planning. Delivery is separate from a hands-on appointment. An Illinois address should be reviewed for the requested work, current availability and actual travel arrangements.</p>
+      <p>IDS ships equipment to the contiguous 48 states from Southeast Missouri and works with Southern Illinois buyers on regional support planning. Delivery is separate from a hands-on appointment. An Illinois address should be reviewed for the requested work, current availability and actual travel arrangements.</p>
       <p>Review <A href="/professional-installation">installation and optional professional setup</A> for the published scope, labor, materials and travel terms. A demo request should identify the equipment and property questions you want to explore; available dates and locations require confirmation.</p>
       <p><A href="/service">Service and repair intake</A> provides the supported-equipment and warranty review path, along with current remote and on-site options. Those terms differ from installation terms. This guide describes buyer considerations and does not imply an IDS office in any Southern Illinois city.</p>
     </Section>
