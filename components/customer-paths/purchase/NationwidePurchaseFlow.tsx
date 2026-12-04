@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { isContiguousUsShippingState } from "@/lib/checkout/shipping-destination";
 import { nextPackageSaleBoundaryDelay, yarboPackageCard, yarboPackageForCore } from "@/lib/catalog/yarbo-sale-packages";
 
 import YarboCoreInclusions from "@/components/equipment/YarboCoreInclusions";
@@ -487,7 +489,10 @@ export default function NationwidePurchaseFlow({
       setStageIndex(0);
     }
   }, [catalog, selectedProductId]);
+  const shippingOutsideRegion = Boolean(customerInformation.shippingState.trim()) &&
+    !isContiguousUsShippingState(customerInformation.shippingState);
   const locationComplete = Boolean(
+    !shippingOutsideRegion &&
     customerInformation.shippingAddress.trim() &&
       customerInformation.shippingZip.trim() &&
       customerInformation.shippingState.trim() &&
@@ -921,7 +926,7 @@ export default function NationwidePurchaseFlow({
         ? selectedYarboPackage
           ? "YARBO COMPLETE SYSTEM REQUEST"
           : "YARBO INDIVIDUAL EQUIPMENT REQUEST"
-        : "NATIONWIDE EQUIPMENT PURCHASE REQUEST",
+        : "EQUIPMENT PURCHASE REQUEST",
       `Machine: ${selectedProduct.name}`,
       selectedYarboPackage
         ? `Complete system: ${primaryConfiguration}`
@@ -974,7 +979,7 @@ export default function NationwidePurchaseFlow({
           preferredContactMethod: customerInformation.email
             ? "Email"
             : "Phone",
-          propertyType: "Nationwide equipment purchase request",
+          propertyType: "Equipment purchase request",
           propertySize: `${customerInformation.shippingAddress}, ${customerInformation.shippingRegion}, ${customerInformation.shippingState} ${customerInformation.shippingZip}`,
           obstacleLevel: null,
           weedEating: null,

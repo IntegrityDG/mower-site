@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   let input: CheckoutRequest;
   try { input = parseCheckoutRequest(JSON.parse(rawBody)); }
-  catch { return jsonError("Invalid checkout request.", 400); }
+  catch (error) { return error instanceof CheckoutRejectionError ? jsonError(error.message, 422) : jsonError("Invalid checkout request.", 400); }
   if (input.paymentMethod !== "card") return jsonError("Only card checkout is available.", 400);
 
   try {

@@ -39,7 +39,7 @@ export default function WesternKentuckyRobotMowersPage() {
       <p>Revisit the plan when landscaping, fencing or property use changes. A new obstacle, wet area or public activity can require a revised boundary even when the equipment itself has not changed.</p>
     </Section>
     <Section title="Confirm regional arrangements before booking">
-      <p>IDS is based in Southeast Missouri, sells equipment nationwide and works with Western Kentucky buyers on regional hands-on planning. No city named here represents an IDS office. Share the actual address so appointment availability and travel can be reviewed separately from delivery.</p>
+      <p>IDS is based in Southeast Missouri, ships equipment to the contiguous 48 states and works with Western Kentucky buyers on regional hands-on planning. No city named here represents an IDS office. Share the actual address so appointment availability and travel can be reviewed separately from delivery.</p>
       <p><A href="/services-scheduling">Demos and Demo Parties</A> provide a way to discuss operation and available evaluation arrangements. Identify the machine and the property questions you want to explore; equipment, dates and locations require confirmation.</p>
       <p>Installation, optional setup and ongoing <A href="/service">service and repair</A> have their own published scopes and travel terms. Review the appropriate page and current availability before requesting work. Supported-equipment and warranty review remain part of the service process.</p>
     </Section>

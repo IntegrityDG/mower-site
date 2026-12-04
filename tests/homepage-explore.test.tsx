@@ -71,7 +71,7 @@ for (const [label, snapshot] of [["evergreen", evergreen], ["scheduled promotion
       assert.ok(explore);
       const found = Object.fromEntries([...explore.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, href, text]) => [href, text]));
       assert.deepEqual(found, { ...links, "/equipment/yarbo/snow-blower-gen-2": "Explore the snow package" });
-      assert.match(explore, /sells robotic mowers nationwide\. Demos, installation, setup and hands-on service are regional only\./);
+      assert.match(explore, /ships robotic mowers to the contiguous 48 U\.S\. states\. Demos, installation, setup and hands-on service are regional only\./);
       assert.match(explore, /Remote Support is available nationwide to eligible customers\./);
       assert.doesNotMatch(explore, /Kansas|Pandag/);
       assert.match(html, />Build Your System /);

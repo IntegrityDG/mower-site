@@ -45,8 +45,8 @@ export default function RobotMowersPage() {
       <p>Plan for blade care, cleaning, inspection and assistance after purchase. <A href="/service">Service, repair and maintenance</A> depend on the supported equipment, diagnosis and current availability. Remote assistance and on-site work have separate terms.</p>
       <p>IDS presents financing options where offered through its existing purchase and financing resources. Lender approval, rates, fees and availability determine those terms; financing should be considered alongside the equipment and ownership costs. The <A href="/robot-mower-financing">financing and payment guide</A> explains the existing request path and separate purchase arrangements.</p>
     </Section>
-    <Section title="Nationwide equipment sales, regional hands-on planning">
-      <p>IDS is based in Southeast Missouri and sells equipment nationwide. It also works with buyers across the surrounding region on demonstrations, installation and support. Equipment delivery and regional hands-on appointments are separate arrangements; a sales destination does not establish on-site availability.</p>
+    <Section title="Lower-48 equipment shipping, regional hands-on planning">
+      <p>IDS is based in Southeast Missouri and ships equipment to the contiguous 48 U.S. states. It also works with buyers across the surrounding region on demonstrations, installation and support. Equipment delivery and regional hands-on appointments are separate arrangements; a sales destination does not establish on-site availability.</p>
       <p>Explore property considerations in <A href="/robot-mowers/missouri">Missouri</A>, <A href="/robot-mowers/southern-illinois">Southern Illinois</A>, <A href="/robot-mowers/northeast-arkansas">Northeast Arkansas</A>, <A href="/robot-mowers/western-kentucky">Western Kentucky</A> and <A href="/robot-mowers/western-tennessee">Western Tennessee</A>. Share your address and requested work so IDS can review scheduling, travel and the suitable support path before you commit.</p>
     </Section>
   </AuthorityPage>;

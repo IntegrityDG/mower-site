@@ -39,7 +39,7 @@ export default async function YarboWinterPage() {
             <h1 className="mt-3 text-4xl font-black leading-tight tracking-tight sm:text-6xl">Yarbo Snow Blower Gen 2</h1>
             <p className="mt-5 max-w-lg text-lg leading-8 text-slate-200">Start with a Y40 or Y40P Core and the Gen 2 snow blower. Set up routes for the driveway and paths you actually need cleared, then use the same Core with compatible modules in other seasons.</p>
             <a href="#choose-your-core" className="mt-7 inline-flex min-h-12 items-center rounded-xl bg-cyan-200 px-6 py-3 font-black text-slate-950 hover:bg-white">Compare packages &amp; prices <span aria-hidden="true" className="ml-2">↓</span></a>
-            <p className="mt-5 text-sm font-semibold text-slate-300">Nationwide equipment sales. Regional setup and service.</p>
+            <p className="mt-5 text-sm font-semibold text-slate-300">Equipment ships to the contiguous 48 U.S. states. Regional setup and service.</p>
           </div>
           <div className="overflow-hidden rounded-3xl bg-slate-800 ring-1 ring-white/15">
             <Image {...yarboImages.snowBlower} alt={yarboImages.snowBlower.alt} priority sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />

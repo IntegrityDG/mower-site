@@ -33,6 +33,7 @@ export type CustomerProfileReuseDecision =
   | { action: "reuse_verified"; customer: InternalCustomerProfile; linkage: StripeCustomerLinkage; verification: Extract<IdentityVerificationState, { status: "verified" }> };
 
 export type CheckoutRejectionCode =
+  | "UNSUPPORTED_SHIPPING_DESTINATION"
   | "INVALID_REQUEST" | "UNKNOWN_CATALOG_RECORD" | "QUOTE_ONLY_PRODUCT"
   | "INACTIVE_CATALOG_RECORD" | "CROSS_PRODUCT_SELECTION" | "INVALID_QUANTITY"
   | "DUPLICATE_SELECTION" | "INCOMPATIBLE_SELECTION" | "MISSING_CONFIGURATION"

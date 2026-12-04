@@ -36,7 +36,7 @@ export default function NortheastArkansasRobotMowersPage() {
       <p>Use the <A href="/commercial-robot-mowers">commercial robot mower guide</A> to build a site review and ownership-cost comparison. Include supervision, manual trimming, weather interruptions and service rather than assuming all current labor disappears.</p>
     </Section>
     <Section title="Demos, setup and support from IDS">
-      <p>IDS’s nationwide equipment sales include buyers in Northeast Arkansas. Delivery and hands-on regional work are separate arrangements. Share the property address when asking about installation or service so current availability, travel and the requested scope can be assessed.</p>
+      <p>IDS ships equipment within the contiguous 48 states, including Northeast Arkansas. Delivery and hands-on regional work are separate arrangements. Share the property address when asking about installation or service so current availability, travel and the requested scope can be assessed.</p>
       <p>A <A href="/services-scheduling">demonstration discussion</A> can focus on the controls, mapping and configuration questions you have identified. Confirm equipment and scheduling options with IDS. Review <A href="/professional-installation">professional installation and optional setup</A> for placement, mapped zones, safe transitions and testing as applicable, together with published booking and travel terms.</p>
       <p>For ongoing assistance, <A href="/service">service intake</A> explains supported-equipment review, warranty questions and remote or on-site options. IDS does not claim an Arkansas office, universal on-site availability or a fixed response time across these markets.</p>
     </Section>

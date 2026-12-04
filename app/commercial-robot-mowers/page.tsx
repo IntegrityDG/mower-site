@@ -43,7 +43,7 @@ export default function CommercialRobotMowersPage() {
     <Section title="From assessment to a supported deployment">
       <p>Begin with a site map, mowing requirements and photos of difficult sections. Identify restricted areas, access authority, electricity and the team responsible for the equipment. A municipal or institutional buyer should also bring procurement requirements and any site-specific operating rules. Our <A href="/robot-mowers/large-acreage">large-acreage guide</A> and <A href="/robot-mowers/hills-rough-terrain">terrain assessment guide</A> help document that workload and its constraints.</p>
       <p>Use <A href="/services-scheduling">demonstration scheduling</A> to discuss available equipment and evaluation arrangements. Then review <A href="/professional-installation">professional installation and setup</A> for mapping, placement, operating schedules, testing and handover work appropriate to the chosen system.</p>
-      <p>Plan <A href="/service">service and maintenance support</A> before deployment, including how staff will report faults and what happens while equipment is unavailable. IDS’s nationwide equipment sales are distinct from regional hands-on work. Confirm the site address, supported equipment, current availability and applicable travel terms for each appointment.</p>
+      <p>Plan <A href="/service">service and maintenance support</A> before deployment, including how staff will report faults and what happens while equipment is unavailable. IDS equipment shipping within the contiguous 48 states is distinct from regional hands-on work. Confirm the site address, supported equipment, current availability and applicable travel terms for each appointment.</p>
     </Section>
   </AuthorityPage>;
 }

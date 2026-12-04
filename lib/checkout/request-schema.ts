@@ -1,4 +1,6 @@
 import type { CheckoutRequest } from "./types";
+import { contiguousUsShippingStateCode, IDS_SHIPPING_REGION_MESSAGE } from "./shipping-destination";
+import { CheckoutRejectionError } from "./types";
 import { parseOptionalServices } from "./optional-services";
 
 export const MAX_CHECKOUT_REQUEST_BYTES = 16_384;
@@ -63,8 +65,11 @@ export function parseCheckoutRequest(value: unknown): CheckoutRequest {
   }
   if (!record(value.shippingAddress) || !allowed(value.shippingAddress, ["line1", "line2", "city", "state", "postalCode", "country"])) throw new Error("Invalid shipping address properties.");
   const address = value.shippingAddress;
-  if ([address.line1, address.city, address.state, address.postalCode].some((part) => typeof part !== "string") || !nullableString(address.line2) || address.country !== "US") throw new Error("Only structured US shipping addresses are supported.");
+  if ([address.line1, address.city, address.state, address.postalCode].some((part) => typeof part !== "string") || !nullableString(address.line2)) throw new Error("Invalid shipping address fields.");
+  if (address.country !== "US") throw new CheckoutRejectionError("UNSUPPORTED_SHIPPING_DESTINATION", IDS_SHIPPING_REGION_MESSAGE);
   const shipping = { line1: (address.line1 as string).trim(), line2: typeof address.line2 === "string" ? address.line2.trim() || null : null, city: (address.city as string).trim(), state: (address.state as string).trim().toUpperCase(), postalCode: (address.postalCode as string).trim(), country: "US" as const };
   if (!shipping.line1 || !shipping.city || !shipping.state || !shipping.postalCode || shipping.line1.length > 200 || (shipping.line2?.length ?? 0) > 200 || shipping.city.length > 100 || shipping.state.length > 50 || shipping.postalCode.length > 20) throw new Error("Invalid shipping address.");
+  const stateCode = contiguousUsShippingStateCode(shipping.state);
+  if (!stateCode) throw new CheckoutRejectionError("UNSUPPORTED_SHIPPING_DESTINATION", IDS_SHIPPING_REGION_MESSAGE);
   return { ...(value.optionalServices === undefined ? {} : { optionalServices: parseOptionalServices(value.optionalServices) }), requestId: value.requestId, paymentMethod: value.paymentMethod, selection: { productId: selection.productId, variantId: selection.variantId as string | null, purchaseMode: selection.purchaseMode as CheckoutRequest["selection"]["purchaseMode"], packageId: selection.packageId as string | null, options, includeBaseProduct: selection.includeBaseProduct }, customer: { name: customerName, email: customerEmail, phone: customerPhone }, referral, shippingAddress: shipping };
 }
