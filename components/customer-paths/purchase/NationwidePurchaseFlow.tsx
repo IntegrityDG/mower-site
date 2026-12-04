@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatCents } from "@/lib/catalog/pricing";
 import { packageComponentKey, packageComponentName } from "@/lib/catalog/package-components";
 import {
+  buildHasDeferredEquipment,
   productBuildIsComplete,
   resolveBuildSelection,
   selectedOptionNames,
@@ -260,7 +261,7 @@ export default function NationwidePurchaseFlow({
   const [catalogLoading, setCatalogLoading] = useState(!initialCatalog);
   const [catalogReloadKey, setCatalogReloadKey] = useState(0);
   const [stageIndex, setStageIndex] = useState(firstStageIndex);
-  const [optionalServices, setOptionalServices] = useState(EMPTY_OPTIONAL_SERVICES);
+  const [requestedOptionalServices, setOptionalServices] = useState(EMPTY_OPTIONAL_SERVICES);
   const [serviceAvailability, setServiceAvailability] = useState<MachineServiceAvailability>(unavailableMachineServices);
   const checkoutOperation = useRef<{ fingerprint: string; key: string } | null>(null);
   const [selectedProductId, setSelectedProductId] = useState(initialPage?.canPurchase ? initialProduct!.id : "");
@@ -440,11 +441,8 @@ export default function NationwidePurchaseFlow({
     () => accessoryChoices.filter(({ option }) => (buildSelection.optionQuantities[option.id] ?? 0) > 0),
     [accessoryChoices, buildSelection.optionQuantities],
   );
-  const configurationRequiresQuote = Boolean(
-    selectedProduct &&
-      resolveBuildSelection(selectedProduct, buildSelection)
-        .hasUnpricedEquipment
-  );
+  const resolvedMachineBuild = selectedProduct ? resolveBuildSelection(selectedProduct, buildSelection) : null;
+  const configurationRequiresQuote = Boolean(resolvedMachineBuild?.hasUnpricedEquipment);
   const selectedPurchaseMethodAvailable =
     retainAvailablePurchaseMethod(
       selectedPurchaseMethod,
@@ -521,6 +519,15 @@ export default function NationwidePurchaseFlow({
         : current);
     setStageIndex((current) => current > 1 ? 1 : current);
   }, [accessoryChoices, accessoryMode, accessoryAvailabilityIssues, buildSelection, selectedProduct]);
+  const equipmentAvailableNow = Boolean(resolvedMachineBuild && buildComplete && !buildHasDeferredEquipment(resolvedMachineBuild));
+  const optionalServices = equipmentAvailableNow ? requestedOptionalServices : {
+    ...requestedOptionalServices, remoteSupport: false, acceptedSupportTerms: false,
+  };
+  useEffect(() => {
+    if (!equipmentAvailableNow) setOptionalServices(current => current.remoteSupport || current.acceptedSupportTerms
+      ? { ...current, remoteSupport: false, acceptedSupportTerms: false }
+      : current);
+  }, [equipmentAvailableNow]);
   const customerInformationComplete = Boolean(
     customerInformation.fullName.trim() &&
       (customerInformation.email.trim() || customerInformation.phone.trim()) &&
@@ -1106,7 +1113,7 @@ export default function NationwidePurchaseFlow({
 
     if (activeStage.key === "optionalServices") {
       if (accessoryMode) return <p>Optional Services are offered with a machine purchase.</p>;
-      return <OptionalServices value={optionalServices} onChange={setOptionalServices} availability={serviceAvailability} eligibleCheckout={submissionKind !== "quote" && Boolean(selectedProduct)} />;
+      return <OptionalServices value={optionalServices} onChange={setOptionalServices} availability={serviceAvailability} eligibleCheckout={submissionKind !== "quote" && Boolean(selectedProduct)} remoteSupportDeferred={!equipmentAvailableNow} />;
     }
     if (activeStage.key === "customer") {
       return (

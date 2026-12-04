@@ -467,7 +467,8 @@ export async function loadPublicCatalog(
                 : kind === "variant" ? componentVariants.find((row) => row.id === item.component_variant_id)
                 : componentProducts.find((row) => row.id === item.component_product_id);
               const parent = row ? componentParentById.get(kind === "product" ? row.id : row.product_id) : null;
-              const ownAvailable = row && !row.retired_at && (kind === "variant" ? catalogVariantAvailability(row, now).isAvailable : row.public_status === "active");
+              const variantAvailability = row && kind === "variant" ? catalogVariantAvailability(row, now) : null;
+              const ownAvailable = row && !row.retired_at && (variantAvailability?.isAvailable ?? row.public_status === "active");
               const requiredEquipmentAvailable = kind !== "variant" || componentVariantLinks.filter((link) => link.variant_id === row?.id && ["defines_variant", "included", "required"].includes(link.relationship_type)).every((link) => componentOptions.some((option) => option.id === link.option_id && option.public_status === "active" && !option.retired_at));
               const available = publicPackageComponentIsAvailable(Boolean(ownAvailable), parent, requiredEquipmentAvailable);
               return {
@@ -476,7 +477,7 @@ export async function loadPublicCatalog(
                 quantity: item.quantity,
                 includedInPackagePrice: item.included_in_package_price,
                 option,
-                component: row ? { id: row.id, kind, name: row.name, slug: row.option_slug ?? row.variant_slug ?? row.slug, isAvailable: available } : null,
+                component: row ? { id: row.id, kind, name: row.name, slug: row.option_slug ?? row.variant_slug ?? row.slug, isAvailable: available, ...(variantAvailability ? { purchaseState: variantAvailability.purchaseState } : {}) } : null,
               };
             });
           const availability = catalogAvailabilityFromPublicStatus(catalogPackage.public_status);
