@@ -43,7 +43,10 @@ export function paymentNotificationMessage(type: PaymentNotificationType, contex
     dispute: `IDS Website — PAYMENT DISPUTE — ${context.publicReference}`,
   } as const;
   const status = type === "ach_processing" ? ["PAYMENT STATUS: PROCESSING", "Do not treat this order as paid until ACH clears."] : [`Payment status: ${context.paymentStatus}`];
-  const refund = type === "refund" ? [`Original order total: ${money(context.totalCents)}`, `Refunded amount: ${money(context.refundedCents)}`] : [];
+  const refund = type === "refund" ? [`Original order total: ${money(context.totalCents)}`, `Refunded amount: ${money(context.refundedCents)}`,
+    ...(context.snapshot.taxQuote && context.taxCents > 0 && context.refundedCents < context.totalCents
+      ? ["Sales tax review: verify the refunded items and associated tax before recording a partial tax reversal."] : []),
+  ] : [];
   const newOrderAddress = type === "paid" || type === "ach_processing" ? ["", ...shippingAddressLines(context.shippingAddress), ""] : [];
   return { subject: titles[type], text: [
     ...status, `Order: ${context.publicReference}`, `Customer: ${context.customerName}`,

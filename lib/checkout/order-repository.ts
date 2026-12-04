@@ -26,3 +26,10 @@ export async function applyCardEventV2(p:ApplyCardEventV2Params){return one(awai
 export async function applyAchEventV1(p:Record<string,unknown>){return one(await getSupabaseServiceClient().rpc("checkout_apply_ach_event_v1",p) as never)}
 export async function applyWireEventV1(p:Record<string,unknown>){return one(await getSupabaseServiceClient().rpc("checkout_apply_wire_event_v1",p) as never)}
 export { safeProjection } from "./order-projection";
+
+
+/** Tax experiment retries use exactly the saved calculation and original delivery address. */
+export async function readTaxSandboxAttempt(attemptId: string) {
+  const result = await getSupabaseServiceClient().rpc("checkout_read_tax_sandbox_attempt", { p_attempt_id: attemptId });
+  return one<{ snapshot: OrderPriceSnapshot; address: CheckoutRequest["shippingAddress"]; name: string }>(result as never);
+}

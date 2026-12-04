@@ -120,7 +120,7 @@ export default function PurchaseSummary({
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="w-full">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
-              {isAch ? "ACH Payment Total" : "Configured Price Estimate"}
+              {isAch ? "ACH Estimate Before Tax" : "Configured Price Estimate"}
             </p>
 
             {isAch ? (
@@ -137,7 +137,7 @@ export default function PurchaseSummary({
 
                 <div className="border-t border-slate-700 pt-3">
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
-                    Discounted ACH total
+                    Discounted ACH subtotal
                   </p>
                   <p className="mt-1 text-4xl font-black text-emerald-400">
                     {formatCents(achDisplay.discountedAchTotalCents + supportCents)}
@@ -152,9 +152,9 @@ export default function PurchaseSummary({
             )}
 
             <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">
-              {isAch
-                ? "Stripe will collect the discounted ACH total shown above. Taxes, shipping, and site-specific labor are not included."
-                : "Taxes, shipping, site-specific labor, and quote-required items are not included until IDS reviews the request."}
+              {isQuote
+                ? "Taxes, shipping, site-specific labor, and quote-required items are not included until IDS reviews the request."
+                : "This estimate is before sales tax. Check the final total and any applicable tax on the secure payment page before paying."}
             </p>
           </div>
         </div>
