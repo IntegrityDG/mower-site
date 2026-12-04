@@ -8,7 +8,6 @@ import { reconcileAchIntent, reconcileAchSession } from "@/lib/stripe/ach-webhoo
 import { assertStripeEventMode, reconcileCompletedSession, reconcileExpiredSession, reconcileFinancialObject, WebhookReconciliationError } from "@/lib/stripe/webhook-policy";
 import { reconcileWireIntent, reconcileWireSession } from "@/lib/stripe/wire-webhook-policy";
 import { IdsPaymentIntentResolutionError, resolvePaymentIntent } from "@/lib/stripe/payment-intent-resolution";
-import { postEquipmentTaxSandboxRefund, postEquipmentTaxSandboxSale } from "@/lib/stripe/equipment-tax-sandbox-ledger";
 import { notifyPaymentBusinessEvent } from "@/lib/notifications/payment-notifications";
 import { refundNotificationSemanticId } from "@/lib/notifications/notification-keys";
 import { applyDemoPayment, expireDemoCheckout, finalizeDemoPartyOrderBenefits, readDemoPaymentByIntent, readDemoPaymentBySession, reconcileDemoRefund } from "@/lib/demo-party/server";
@@ -25,6 +24,14 @@ export const dynamic = "force-dynamic";
 const ok = () => NextResponse.json({ received: true });
 const objectId = (value: string | { id: string } | null) => typeof value === "string" ? value : value?.id ?? null;
 const paymentMethod = (record: CheckoutRecord) => record.snapshot.paymentMethod;
+// Do not load tax reporting for an order created without an IDS tax quote.
+async function postEquipmentTaxSandboxSale(record: CheckoutRecord) {
+  if (record.snapshot.taxQuote) await (await import("@/lib/stripe/equipment-tax-sandbox-ledger")).postEquipmentTaxSandboxSale(record);
+}
+async function postEquipmentTaxSandboxRefund(record: CheckoutRecord, cumulativeRefunded: number) {
+  if (record.snapshot.taxQuote) await (await import("@/lib/stripe/equipment-tax-sandbox-ledger")).postEquipmentTaxSandboxRefund(record,cumulativeRefunded);
+}
+
 const sessionShape = (session: Stripe.Checkout.Session) => ({ livemode: session.livemode, status: session.status, mode: session.mode, paymentMethodTypes: session.payment_method_types, clientReferenceId: session.client_reference_id, metadata: session.metadata, currency: session.currency, amountTotal: session.amount_total, paymentStatus: session.payment_status });
 const intentShape = (intent: Stripe.PaymentIntent) => ({ livemode: intent.livemode, status: intent.status, paymentMethodTypes: intent.payment_method_types, metadata: intent.metadata, currency: intent.currency, amount: intent.amount });
 const wireIntentShape = (intent: Stripe.PaymentIntent) => ({ ...intentShape(intent), amountReceived: intent.amount_received });
