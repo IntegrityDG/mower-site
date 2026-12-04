@@ -60,7 +60,7 @@ export default async function LymowConfigurationPage({ params }: Props) {
               <p className="mt-5 text-lg leading-8 text-slate-200">{page.description}</p>
               <p className="mt-6 inline-flex rounded-full bg-white/10 px-4 py-2 text-sm font-black">{page.availabilityLabel}</p>
               {page.canPurchase && <LymowPriceDisplay variant={page.variant} className="mt-5" priceClassName="text-3xl font-black text-emerald-300" labelClassName="text-xs font-bold uppercase text-slate-300" regularClassName="font-bold text-slate-300 line-through" />}
-              <p className="mt-4 text-sm leading-6 text-slate-300">The matched charger is included. Optional accessories and IDS services are priced separately. Confirm current fulfillment timing with IDS.</p>
+              <p className="mt-4 text-sm leading-6 text-slate-300">The matched charger is included. Optional accessories and IDS services are priced separately. Shipping is limited to the contiguous 48 U.S. states. Confirm current fulfillment timing with IDS.</p>
               <p className="mt-2 text-xs text-slate-300">IDS product code: {page.sku}</p>
               {page.canPurchase ? <a href="#purchase-configuration" className="mt-6 inline-flex rounded-2xl bg-emerald-500 px-6 py-4 font-black text-slate-950">Build Your System — {LYMOW_VARIANT_PAGES[page.configuration].label}</a> : <Link href="/contact" className="mt-6 inline-flex rounded-2xl bg-white px-6 py-4 font-black text-slate-950">Contact IDS</Link>}
             </div>
@@ -91,7 +91,7 @@ export default async function LymowConfigurationPage({ params }: Props) {
                 </div>;
               })}
             </dl>
-            <p className="mt-4 text-sm text-slate-600">Daily coverage figures are manufacturer estimates. Equipment ships nationwide; local services depend on your address.</p>
+            <p className="mt-4 text-sm text-slate-600">Daily coverage figures are manufacturer estimates. Equipment ships to the contiguous 48 U.S. states; local services depend on your address.</p>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3"><Link href="/services-scheduling" prefetch={false} className="font-bold text-emerald-800 underline">Request a regional demo</Link><Link href="/professional-installation" prefetch={false} className="font-bold text-emerald-800 underline">Explore professional installation</Link></div>
           </section>
           {page.canPurchase && <section id="purchase-configuration" aria-labelledby="purchase-heading" className="mt-12 scroll-mt-6"><h2 id="purchase-heading" className="mb-3 text-3xl font-black">Build Your System — {LYMOW_VARIANT_PAGES[page.configuration].label}</h2><p className="mb-6 leading-7 text-slate-600">This purchase starts with the configuration shown above. Add eligible accessories, choose services, and review the current total before secure payment. Use the configuration links above to switch models.</p><NationwidePurchaseFlow key={page.configuration} initialCatalog={catalog} lymowConfiguration={page.configuration} /></section>}
