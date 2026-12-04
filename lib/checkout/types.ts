@@ -75,13 +75,14 @@ export type OrderPriceItem = {
 export type OrderPriceSnapshot = {
   preorder?: { coreName: string; startsAt: string | null; endsAt: string | null; notice: string };
   optionalServices?: MachineOptionalServices;
+  taxQuote?: { sandbox: boolean; calculationId: string };
   currency: "usd";
   product: { id: string; slug: string; name: string };
   variant: { id: string; slug: string; name: string; sku: string | null } | null;
   purchaseMode: CheckoutPurchaseMode;
   chargeableItems: readonly OrderPriceItem[];
   includedPackageComponents: readonly OrderPriceItem[];
-  subtotalCents: number; discountCents: number; feeCents: 0; shippingCents: 0; taxCents: 0;
+  subtotalCents: number; discountCents: number; feeCents: 0; shippingCents: 0; taxCents: number;
   totalCents: number; paymentMethod: CheckoutPaymentMethod; pricedAt: string;
   catalogSources: readonly CatalogSourceReference[];
   warnings: readonly string[];

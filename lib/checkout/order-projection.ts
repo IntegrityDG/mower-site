@@ -11,6 +11,7 @@ export function safeProjection(record: CheckoutRecord) {
     fulfillmentStatus: record.fulfillmentStatus,
     currency: record.currency,
     totalCents: record.totalCents,
+    ...(record.snapshot.taxQuote ? { taxCents: record.snapshot.taxCents } : {}),
     refundedCents: record.refundedCents,
     fundedAmountCents: record.fundedAmountCents,
     amountRemainingCents: record.amountRemainingCents,

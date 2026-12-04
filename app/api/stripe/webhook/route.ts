@@ -24,6 +24,14 @@ export const dynamic = "force-dynamic";
 const ok = () => NextResponse.json({ received: true });
 const objectId = (value: string | { id: string } | null) => typeof value === "string" ? value : value?.id ?? null;
 const paymentMethod = (record: CheckoutRecord) => record.snapshot.paymentMethod;
+// Do not load tax reporting for an order created without an IDS tax quote.
+async function postEquipmentTaxSandboxSale(record: CheckoutRecord) {
+  if (record.snapshot.taxQuote) await (await import("@/lib/stripe/equipment-tax-sandbox-ledger")).postEquipmentTaxSandboxSale(record);
+}
+async function postEquipmentTaxSandboxRefund(record: CheckoutRecord, cumulativeRefunded: number) {
+  if (record.snapshot.taxQuote) await (await import("@/lib/stripe/equipment-tax-sandbox-ledger")).postEquipmentTaxSandboxRefund(record,cumulativeRefunded);
+}
+
 const sessionShape = (session: Stripe.Checkout.Session) => ({ livemode: session.livemode, status: session.status, mode: session.mode, paymentMethodTypes: session.payment_method_types, clientReferenceId: session.client_reference_id, metadata: session.metadata, currency: session.currency, amountTotal: session.amount_total, paymentStatus: session.payment_status });
 const intentShape = (intent: Stripe.PaymentIntent) => ({ livemode: intent.livemode, status: intent.status, paymentMethodTypes: intent.payment_method_types, metadata: intent.metadata, currency: intent.currency, amount: intent.amount });
 const wireIntentShape = (intent: Stripe.PaymentIntent) => ({ ...intentShape(intent), amountReceived: intent.amount_received });
@@ -73,7 +81,7 @@ async function applyAchIntent(record: CheckoutRecord, intent: Stripe.PaymentInte
   const kind = forcedKind ?? reconcileAchIntent(intentShape(intent), record, expectedLivemode);
   await applyAchEventV1({ p_kind: kind, p_session_id: session?.id ?? record.sessionId, p_payment_intent_id: intent.id, p_order_id: record.orderId, p_attempt_id: record.attemptId, p_amount: intent.amount, p_currency: intent.currency, p_stripe_session_status: session?.status ?? null, p_stripe_payment_status: session?.payment_status ?? null, p_payment_intent_status: intent.status, p_refunded: null });
   if (kind === "processing") await notifyPaymentBusinessEvent({ orderId: record.orderId, type: "ach_processing" });
-  else if (kind === "paid") await notifyPaymentBusinessEvent({ orderId: record.orderId, type: "paid" });
+  else if (kind === "paid") { await postEquipmentTaxSandboxSale(record); await notifyPaymentBusinessEvent({ orderId: record.orderId, type: "paid" }); }
   else if (kind === "failed") await notifyPaymentBusinessEvent({ orderId: record.orderId, type: "payment_failed", semanticId: record.attemptId });
 }
 
@@ -96,6 +104,7 @@ async function handleSession(eventType: string, session: Stripe.Checkout.Session
       const paymentIntentId = objectId(session.payment_intent); const stripeCustomerId = objectId(session.customer);
       if (!paymentIntentId || !stripeCustomerId) throw new WebhookReconciliationError("Paid Session is missing required Stripe references.");
       await applyCardEventV2({ p_kind: kind, p_session_id: session.id, p_payment_intent_id: paymentIntentId, p_order_id: record.orderId, p_attempt_id: record.attemptId, p_amount: session.amount_total, p_currency: session.currency, p_stripe_session_status: session.status, p_stripe_payment_status: session.payment_status, p_refunded: null, p_stripe_customer_id: stripeCustomerId, p_contact: { email: session.customer_details?.email, name: session.customer_details?.name, phone: session.customer_details?.phone, billingAddress: session.customer_details?.address, shippingAddress: session.collected_information?.shipping_details?.address } });
+      await postEquipmentTaxSandboxSale(record);
       await finalizeDemoPartyOrderBenefits(record.orderId, record.attemptId, "paid");
       await notifyPaymentBusinessEvent({ orderId: record.orderId, type: "paid" });
       return;
@@ -141,6 +150,7 @@ async function handleIntent(intent: Stripe.PaymentIntent, eventId: string, expec
     const stripeCustomerId = objectId(session.customer);
     if (!stripeCustomerId) throw new IdsPaymentIntentResolutionError("Paid IDS card Session is missing its Stripe customer.", { paymentIntentId: intent.id, sessionId: session.id });
     await applyCardEventV2({ p_kind: kind, p_session_id: session.id, p_payment_intent_id: intent.id, p_order_id: record.orderId, p_attempt_id: record.attemptId, p_amount: session.amount_total, p_currency: session.currency, p_stripe_session_status: session.status, p_stripe_payment_status: session.payment_status, p_refunded: null, p_stripe_customer_id: stripeCustomerId, p_contact: { email: session.customer_details?.email, name: session.customer_details?.name, phone: session.customer_details?.phone, billingAddress: session.customer_details?.address, shippingAddress: session.collected_information?.shipping_details?.address } });
+    await postEquipmentTaxSandboxSale(record);
     await finalizeDemoPartyOrderBenefits(record.orderId, record.attemptId, "paid");
     await notifyPaymentBusinessEvent({ orderId: record.orderId, type: "paid" });
     return;
@@ -171,6 +181,7 @@ async function handleFinancial(event: Stripe.Event, expectedLivemode: boolean) {
   if (paymentMethod(record) === "card") await applyCardEventV2({ p_kind: kind, p_session_id: record.sessionId, p_payment_intent_id: paymentIntentId, p_order_id: record.orderId, p_attempt_id: record.attemptId, p_amount: stripeObject.amount, p_currency: stripeObject.currency, p_stripe_session_status: null, p_stripe_payment_status: null, p_refunded: cumulativeRefunded });
   else if (paymentMethod(record) === "ach_debit") await applyAchEventV1({ p_kind: kind, p_session_id: record.sessionId, p_payment_intent_id: paymentIntentId, p_order_id: record.orderId, p_attempt_id: record.attemptId, p_amount: stripeObject.amount, p_currency: stripeObject.currency, p_stripe_session_status: null, p_stripe_payment_status: null, p_payment_intent_status: null, p_refunded: cumulativeRefunded });
   else await applyWireEventV1({ p_kind: kind, p_event_id: event.id, p_session_id: record.sessionId, p_payment_intent_id: paymentIntentId, p_order_id: record.orderId, p_attempt_id: record.attemptId, p_amount: record.totalCents, p_currency: record.currency, p_stripe_session_status: null, p_stripe_payment_status: null, p_payment_intent_status: null, p_funded: record.fundedAmountCents ?? record.totalCents, p_remaining: record.amountRemainingCents ?? 0, p_refunded: cumulativeRefunded });
+  if (cumulativeRefunded !== null && cumulativeRefunded > 0) await postEquipmentTaxSandboxRefund(record, cumulativeRefunded);
   await notifyPaymentBusinessEvent({ orderId: record.orderId, type: kind, semanticId: kind === "refund" ? refundNotificationSemanticId(cumulativeRefunded!) : stripeObject.id });
 }
 
