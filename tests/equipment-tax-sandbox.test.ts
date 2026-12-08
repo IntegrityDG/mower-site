@@ -50,7 +50,7 @@ for(const paymentMethod of ["card","ach_debit","wire_transfer"] as const) {
     const preTax={ ...base,...resolvePaymentAdjustments(fixtureAmount,paymentMethod),paymentMethod };
     const snapshot=await quoteEquipmentTaxSandbox(preTax,shipping,testQuote());
     assert.equal(snapshot.totalCents,preTax.totalCents+snapshot.taxCents);
-    assert.equal(snapshot.taxCents,paymentMethod==="card"?22450:21833);
+    assert.equal(snapshot.taxCents,paymentMethod==="wire_transfer"?21833:22450);
     const input={ snapshot, orderId:"order", attemptId:"attempt", publicReference:"IDS-X",
       customerEmail:null, appBaseUrl:"https://example.com", signingSecret:"fixture",
       returnPath:"/equipment/example",cancelExpiresAt:1800000,taxDelivery:{ name:"Fixture",address:shipping } };
@@ -108,14 +108,14 @@ test("sandbox separates approved support without discounting its fee; setup and 
   const snap = {...pre, subtotalCents:pre.subtotalCents+10000,totalCents:pre.totalCents+10000,
     chargeableItems:[...pre.chargeableItems,support], optionalServices:{install:true,setup:true,remoteSupport:true,acceptedSupportTerms:true}};
   const result = await quoteEquipmentTaxSandbox(snap,shipping,{create: async p=>{
-    assert.deepEqual(p.line_items.map(i=>[i.amount,i.tax_code]),[[257615,"txcd_99999999"],[10000,"txcd_00000000"]]);
-    return {id:"taxcalc_MixedFixture",livemode:false,currency:"usd",tax_amount_inclusive:0,tax_amount_exclusive:21833,
-      amount_total:snap.totalCents+21833} as Stripe.Tax.Calculation;
+    assert.deepEqual(p.line_items.map(i=>[i.amount,i.tax_code]),[[fixtureAmount,"txcd_99999999"],[10000,"txcd_00000000"]]);
+    return {id:"taxcalc_MixedFixture",livemode:false,currency:"usd",tax_amount_inclusive:0,tax_amount_exclusive:22450,
+      amount_total:snap.totalCents+22450} as Stripe.Tax.Calculation;
   }});
   const hosted=buildAchCheckoutSession({snapshot:result,orderId:"order",attemptId:"attempt",publicReference:"IDS-X",customerEmail:null,
     appBaseUrl:"https://example.com",signingSecret:"fixture",returnPath:"/equipment/example",cancelExpiresAt:1800000,
     taxDelivery:{name:"Fixture",address:shipping}});
-  assert.deepEqual(hosted.line_items?.map(l=>l.price_data?.unit_amount),[257615,10000,21833]);
+  assert.deepEqual(hosted.line_items?.map(l=>l.price_data?.unit_amount),[fixtureAmount,10000,22450]);
   for(const changed of [{...support,sourceId:"unclassified"}, {...support,sku:"different"}, {...support,quantity:2}]) {
     await assert.rejects(quoteEquipmentTaxSandbox({...snap,chargeableItems:[...pre.chargeableItems,changed]},shipping,
       {create:async()=>assert.fail("unclassified service reached Stripe")}),/requires a separate quote/);

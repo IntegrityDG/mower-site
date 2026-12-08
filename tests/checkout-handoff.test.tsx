@@ -26,7 +26,7 @@ test("purchase method UI displays card, ACH, and Hearth without wire", () => {
     <PurchaseMethod
       selectedMethod=""
       checkoutAvailable
-      configuredTotalCents={354800}
+      configuredTotalCents={354805}
       hearthUrl="https://example.com/hearth"
       onSelectMethod={() => undefined}
       paymentMethods={{
@@ -41,11 +41,9 @@ test("purchase method UI displays card, ACH, and Hearth without wire", () => {
   assert.match(markup, />ACH</);
   assert.match(markup, /Hearth/);
   assert.match(markup, /Configured total/);
-  assert.match(markup, /\$3,548\.00/);
-  assert.match(markup, /Save \$97\.57/);
-  assert.match(markup, /2\.75% ACH discount/);
+  assert.equal(markup.match(/\$3,548\.05/g)?.length, 2);
+  assert.doesNotMatch(markup, /ACH discount|Save \$/i);
   assert.match(markup, /ACH total/);
-  assert.match(markup, /\$3,450\.43/);
   assert.doesNotMatch(markup, /Card total/);
   assert.doesNotMatch(markup, /instead of/i);
   assert.match(markup, /Fulfillment stays pending until ACH payment succeeds/);

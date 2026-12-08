@@ -3,18 +3,18 @@ import test from "node:test";
 import { BANK_PAYMENT_DISCOUNT_BPS, BASIS_POINTS_DENOMINATOR, resolvePaymentAdjustments } from "../lib/checkout/payment-pricing";
 import { parseCheckoutRequest } from "../lib/checkout/request-schema";
 
-test("uses one reviewed bank discount policy", () => {
+test("retains the existing wire discount policy", () => {
   assert.equal(BANK_PAYMENT_DISCOUNT_BPS, 275);
   assert.equal(BASIS_POINTS_DENOMINATOR, 10_000);
 });
 
 test("prices the controlled subtotal for all canonical methods", () => {
-  assert.deepEqual(resolvePaymentAdjustments(269_900, "card"), { subtotalCents:269_900,discountCents:0,feeCents:0,shippingCents:0,taxCents:0,totalCents:269_900,discountPolicy:"none" });
-  for (const method of ["ach_debit","wire_transfer"] as const) assert.deepEqual(resolvePaymentAdjustments(269_900, method), { subtotalCents:269_900,discountCents:7_422,feeCents:0,shippingCents:0,taxCents:0,totalCents:262_478,discountPolicy:"bank-payment-275bps-v1" });
+  for (const method of ["card","ach_debit"] as const) assert.deepEqual(resolvePaymentAdjustments(269_900, method), { subtotalCents:269_900,discountCents:0,feeCents:0,shippingCents:0,taxCents:0,totalCents:269_900,discountPolicy:"none" });
+  assert.deepEqual(resolvePaymentAdjustments(269_900, "wire_transfer"), { subtotalCents:269_900,discountCents:7_422,feeCents:0,shippingCents:0,taxCents:0,totalCents:262_478,discountPolicy:"bank-payment-275bps-v1" });
 });
 
 test("uses JavaScript Math.round and safe integer guards", () => {
-  assert.equal(resolvePaymentAdjustments(200,"ach_debit").discountCents,6);
+  assert.equal(resolvePaymentAdjustments(200,"wire_transfer").discountCents,6);
   assert.equal(resolvePaymentAdjustments(1,"wire_transfer").discountCents,0);
   assert.throws(()=>resolvePaymentAdjustments(-1,"card"));
   assert.throws(()=>resolvePaymentAdjustments(Number.MAX_SAFE_INTEGER+1,"card"));

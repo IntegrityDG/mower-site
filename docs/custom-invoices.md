@@ -15,7 +15,7 @@ Catalog selection copies the identity, description, SKU, current public referenc
 
 ## Payments and delivery
 
-An internal invoice may use separate Stripe payment requests over its lifecycle for full payment, a deposit, and the remaining balance, but only one request can be active at a time. An atomic reservation derives each exact amount from the persisted invoice and prevents cumulative open requests or payments from exceeding the balance. Card and US-bank-account choices are narrowed by existing server switches. Custom invoices do not receive the public ACH discount; Hearth is intentionally outside V1.
+An internal invoice may use separate Stripe payment requests over its lifecycle for full payment, a deposit, and the remaining balance, but only one request can be active at a time. An atomic reservation derives each exact amount from the persisted invoice and prevents cumulative open requests or payments from exceeding the balance. Card and US-bank-account choices are narrowed by existing server switches. Custom invoices do not apply separate ACH pricing; Hearth is intentionally outside V1.
 
 Stripe Invoicing hosts the payment page. Stripe is not asked to email the customer: the existing IDS Resend sender is the single delivery authority. Delivery is claimed and completed idempotently, abandoned claims can be recovered after 15 minutes, and retries reuse both the payment request and the provider email idempotency key. Metadata contains only the invoice ID, payment-request ID, and invoice number.
 
