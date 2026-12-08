@@ -115,7 +115,7 @@ test("Review and Pay puts available offers ahead of the order details and keeps 
   const render = (discountCents: number, giftAvailable: boolean, choice?: "discount" | "gift") =>
     renderToStaticMarkup(<PurchaseSummary selectedProduct={product} buildSelection={selection} purchaseMethodLabel="Card" submissionKind="card" submitStatus="idle" submitError="" onSubmit={() => {}}
       customerInformation={{ fullName: "Buyer", email: "buyer@example.com", phone: "", shippingAddress: "1 Main", shippingZip: "65201", shippingState: "MO", shippingRegion: "Boone", referrerName: "", referrerEmail: "" }}
-      checkoutBonus={{ choice, discountCents, giftAvailable, description: "IDS coat", onChange: () => {} }} />);
+      checkoutBonus={{ choice, discountCents, giftAvailable, onChange: () => {} }} />);
   const html = render(12500, true, "discount");
   assert.ok(html.indexOf("Review and Pay") < html.indexOf("Checkout Offers"));
   assert.ok(html.indexOf("Checkout Offers") < html.indexOf("Optional Services"));

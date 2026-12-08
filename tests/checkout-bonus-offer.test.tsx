@@ -40,14 +40,15 @@ function sessionFor(snapshot: OrderPriceSnapshot) {
   return snapshot.paymentMethod === "card" ? buildCardCheckoutSession(data) : snapshot.paymentMethod === "ach_debit" ? buildAchCheckoutSession(data) : buildWireCheckoutSession({ ...data,stripeCustomerId:"cus_Fixture" });
 }
 test("checkout renders only the exact two labels and no more than one checked box", () => {
-  const html=renderToStaticMarkup(<Choice choice="gift" discountCents={12500} giftAvailable description="IDS coat" disabled={false} onChange={()=>{}} />);
+  const html=renderToStaticMarkup(<Choice choice="gift" discountCents={12500} giftAvailable disabled={false} onChange={()=>{}} />);
   assert.equal((html.match(/type="checkbox"/g)??[]).length,2);
   assert.equal((html.match(/checked=""/g)??[]).length,1);
   assert.match(html,/\$125 Off/);
   assert.match(html,/Free Bonus Offer/);
-  assert.match(html,/IDS coat/);
+  assert.match(html, /<span[^>]*>Free Bonus Offer<\/span><\/label>/);
+  assert.doesNotMatch(html, /IDS coat|IDS merch package/);
   assert.doesNotMatch(html,/for merchandise/i);
-  assert.doesNotMatch(renderToStaticMarkup(<Choice choice={undefined} discountCents={12500} giftAvailable={false} description="" disabled={false} onChange={()=>{}} />), /Free Bonus Offer/);
+  assert.doesNotMatch(renderToStaticMarkup(<Choice choice={undefined} discountCents={12500} giftAvailable={false} disabled={false} onChange={()=>{}} />), /Free Bonus Offer/);
 });
 test("server accepts exactly one enum choice; no names, forms, or custom gift info", () => {
   assert.equal(parseCheckoutRequest({ ...request,bonusOffer:"gift",bonusOfferRevision:revision }).bonusOffer,"gift");

@@ -1146,7 +1146,7 @@ export default function NationwidePurchaseFlow({
         <PurchaseSummary
           optionalServices={optionalServices}
           checkoutBonus={showCheckoutBonus ? {
-            choice: bonusChoice, discountCents, giftAvailable, description: bonusSettings?.description ?? "",
+            choice: bonusChoice, discountCents, giftAvailable,
             onChange: choice => setCheckoutBonus(choice ? { selectionKey: bonusSelectionKey, choice } : null),
           } : undefined}
           selectedProduct={selectedProduct}
