@@ -428,7 +428,7 @@ function StandardProductPage({ product }: { product: CatalogProduct }) {
 }
 
 function ProductNextSteps() {
-  return <p className="mt-8 text-sm leading-7 text-slate-600">Planning your mower system? Review <Link href="/professional-installation" className="font-bold text-emerald-800 underline">professional installation</Link>, <Link href="/services-scheduling" className="font-bold text-emerald-800 underline">demo options</Link>, and <Link href="/equipment/accessories" className="font-bold text-emerald-800 underline">compatible accessories and parts</Link>.</p>;
+  return <p className="mt-8 text-sm leading-7 text-slate-600">Planning your mower system? Review <Link href="/professional-installation" className="font-bold text-emerald-800 underline">professional installation</Link>, <Link href="/services-scheduling" className="font-bold text-emerald-800 underline">at-home robotic mower demos</Link>, and <Link href="/equipment/accessories" className="font-bold text-emerald-800 underline">compatible accessories and parts</Link>.</p>;
 }
 
 function Info({ label, value }: { label: string; value: string }) {

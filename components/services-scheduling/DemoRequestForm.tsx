@@ -8,8 +8,8 @@ import type { DemoFormat } from "@/lib/demo-party/types";
 
 const isoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-export default function DemoRequestForm({ source }: { source: DemoSource }) {
-  const [format, setFormat] = useState<DemoFormat>("private");
+export default function DemoRequestForm({ source, initialFormat = "private" }: { source: DemoSource; initialFormat?: DemoFormat }) {
+  const [format, setFormat] = useState<DemoFormat>(initialFormat);
   const [slots, setSlots] = useState<DemoSlot[]>([]);
   const [areaPlanning, setAreaPlanning] = useState<PublicDemoAreaPlan[]>([]);
   const [selectedDate, setSelectedDate] = useState("");
