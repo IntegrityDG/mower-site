@@ -102,9 +102,7 @@ export default function HomepageNavigation({ activeView, onSelect }: {
               {viewLink("machines", "ALL MACHINES")}
               <Link href="/equipment/lymow-one-plus" onClick={close} className={menuLink}>LYMOW<span className="mt-0.5 block text-xs font-normal text-slate-500">One Plus robotic mowing</span></Link>
               <div className="my-1 rounded-lg bg-slate-50 p-1">
-                <Link href="/equipment/yarbo" onClick={close} className={menuLink}>YARBO<span className="mt-0.5 block text-xs font-normal text-slate-500">Modular systems and PAC-MAN editions</span></Link>
-                <Link href="/equipment/yarbo-pac-man-snow-blower-gen-2" onClick={close} className="ml-4 block min-h-11 rounded-lg px-4 py-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">PAC-MAN Snow Blower →</Link>
-                <Link href="/equipment/yarbo-pac-man-snow-blower-gen-2-mower-pro" onClick={close} className="ml-4 block min-h-11 rounded-lg px-4 py-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">PAC-MAN Snow Blower + Mower Pro →</Link>
+                <Link href="/equipment/yarbo" onClick={close} className={menuLink}>YARBO<span className="mt-0.5 block text-xs font-normal text-slate-500">Modular yard care systems</span></Link>
               </div>
               <Link href="/equipment/pandag-g1" onClick={close} className={menuLink}>PANDAG<span className="mt-0.5 block text-xs font-normal text-slate-500">Commercial equipment information</span></Link>
               <Link href="/equipment/accessories" onClick={close} className={`${menuLink} mt-1 border-t border-slate-100`}>ACCESSORIES &amp; PARTS</Link>
