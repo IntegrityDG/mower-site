@@ -240,7 +240,7 @@ export type CatalogProduct = CatalogPrice & CatalogAvailability & {
 export type CatalogResponse = {
   products: CatalogProduct[];
   generatedAt: string;
-  checkoutBonus?: { enabled: boolean; giftAvailable: boolean };
+  checkoutBonus?: import("@/lib/checkout/bonus-offer-settings").PublicCheckoutOfferSettings;
 };
 
 export type ProductBuildSelection = {

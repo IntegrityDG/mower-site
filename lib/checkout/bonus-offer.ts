@@ -7,9 +7,13 @@ export const BONUS_GIFT_LABEL = "Free Bonus Offer";
 export type BonusOfferChoice = "discount" | "gift";
 export type BonusGift = "ids_coat" | "ids_merch_pack";
 export type SavedBonusOffer =
-  | { choice: "discount"; amountCents: typeof BONUS_DISCOUNT_CENTS }
-  | { choice: "gift"; gift: BonusGift };
-export type BonusOfferConfig = { enabled: boolean; gift: BonusGift | null };
+  | { choice: "discount"; amountCents: number }
+  | { choice: "gift"; gift: BonusGift; description?: string };
+export type BonusOfferConfig = { enabled: boolean; gift: BonusGift | null; discountCents?: number; description?: string };
+
+export function bonusDiscountLabel(cents: number) {
+  return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2}).format(cents/100) + " Off";
+}
 
 export function resolveBonusOfferConfig(env: Record<string, string | undefined>): BonusOfferConfig {
   const gift = env.IDS_CHECKOUT_BONUS_GIFT;
@@ -28,10 +32,11 @@ export function qualifiesForBonusOffer(productSlug: string, includesMachine: boo
 
 export function applyBonusOffer(snapshot: OrderPriceSnapshot, choice: BonusOfferChoice | undefined, config: BonusOfferConfig): OrderPriceSnapshot {
   if (!choice) return snapshot;
+  const amount = choice === "discount" ? (config.discountCents ?? BONUS_DISCOUNT_CENTS) : 0;
   const machine = snapshot.chargeableItems.find(item => item.quantity === 1 && !item.includedInPackagePrice &&
     (item.itemType === "product" || item.itemType === "variant" || item.itemType === "package"));
   if (!config.enabled || !qualifiesForBonusOffer(snapshot.product.slug, Boolean(machine)) ||
-      snapshot.purchaseMode === "accessories" || !machine || machine.extendedAmountCents <= BONUS_DISCOUNT_CENTS ||
+      snapshot.purchaseMode === "accessories" || !machine || (!Number.isSafeInteger(amount) || amount < (choice === "discount" ? 1 : 0)) || machine.extendedAmountCents <= amount ||
       snapshot.bonusOffer || snapshot.taxQuote || snapshot.optionalServices) {
     throw new CheckoutRejectionError("INCOMPATIBLE_SELECTION", "The bonus choice is not available for this checkout.");
   }
@@ -39,25 +44,25 @@ export function applyBonusOffer(snapshot: OrderPriceSnapshot, choice: BonusOffer
     if (config.gift !== "ids_coat" && config.gift !== "ids_merch_pack") {
       throw new CheckoutRejectionError("INCOMPATIBLE_SELECTION", "The bonus gift is not currently available.");
     }
-    return Object.freeze({ ...snapshot, bonusOffer: { choice: "gift" as const, gift: config.gift } });
+    return Object.freeze({ ...snapshot, bonusOffer: { choice: "gift" as const, gift: config.gift, ...(config.description ? { description: config.description } : {}) } });
   }
   if (choice !== "discount") throw new CheckoutRejectionError("INVALID_REQUEST", "Invalid checkout bonus choice.");
   // Write the promotional selling price on the machine itself. Existing bank discount
   // and tax calculations then run on net equipment, never on the support charge.
-  const netMachine = machine.extendedAmountCents - BONUS_DISCOUNT_CENTS;
+  const netMachine = machine.extendedAmountCents - amount;
   const chargeableItems = snapshot.chargeableItems.map(item => item === machine ? {
     ...item, unitAmountCents: netMachine, extendedAmountCents: netMachine,
-    description: [BONUS_DISCOUNT_LABEL, item.description].filter(Boolean).join(" · "),
+    description: [bonusDiscountLabel(amount), item.description].filter(Boolean).join(" · "),
   } : item);
-  const subtotalCents = snapshot.subtotalCents - BONUS_DISCOUNT_CENTS;
+  const subtotalCents = snapshot.subtotalCents - amount;
   const { discountCents, totalCents } = resolvePaymentAdjustments(subtotalCents, snapshot.paymentMethod);
-  return Object.freeze({ ...snapshot, bonusOffer: Object.freeze({ choice: "discount" as const, amountCents: BONUS_DISCOUNT_CENTS }),
+  return Object.freeze({ ...snapshot, bonusOffer: Object.freeze({ choice: "discount" as const, amountCents: amount }),
     subtotalCents, discountCents, totalCents, chargeableItems: Object.freeze(chargeableItems) });
 }
 
 export function publicBonusOffer(offer?: SavedBonusOffer) {
   return offer?.choice === "gift" ? { label: BONUS_GIFT_LABEL, discountCents: 0 }
-    : offer?.choice === "discount" ? { label: BONUS_DISCOUNT_LABEL, discountCents: BONUS_DISCOUNT_CENTS } : null;
+    : offer?.choice === "discount" ? { label: bonusDiscountLabel(offer.amountCents), discountCents: offer.amountCents } : null;
 }
 
 export function bonusGiftFulfillmentLabel(offer?: SavedBonusOffer) {

@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type Stripe from "stripe";
 import Choice from "../components/customer-paths/purchase/CheckoutBonusChoice";
 import { applyBonusOffer, bonusGiftFulfillmentLabel, bonusGiftStripeLine, publicBonusOffer, resolveBonusOfferConfig } from "../lib/checkout/bonus-offer";
+import { DEFAULT_CHECKOUT_OFFER_SETTINGS, publicCheckoutOfferSettings, validateCheckoutOfferSettings } from "../lib/checkout/bonus-offer-settings";
 import { safeProjection } from "../lib/checkout/order-projection";
 import { readFileSync } from "node:fs";
 import { checkoutRequestFingerprint } from "../lib/checkout/idempotency";
@@ -17,6 +18,7 @@ import { quoteEquipmentTaxSandbox } from "../lib/stripe/equipment-tax-sandbox";
 import type { CheckoutPaymentMethod, CheckoutRequest, OrderPriceSnapshot } from "../lib/checkout/types";
 
 const config = resolveBonusOfferConfig({ IDS_CHECKOUT_BONUS_ENABLED:"true", IDS_CHECKOUT_BONUS_GIFT:"ids_coat" });
+const revision="2026-12-08T18:00:00Z";
 const request: CheckoutRequest = {
   requestId:"187d67d1-62fc-4d31-b11f-d4be5f3eaf07", paymentMethod:"card",
   selection:{ productId:"9207e111-5e4e-43c3-a232-cd73e61bd5f6", variantId:null, packageId:null, purchaseMode:"standard", includeBaseProduct:true, options:[] },
@@ -38,17 +40,20 @@ function sessionFor(snapshot: OrderPriceSnapshot) {
   return snapshot.paymentMethod === "card" ? buildCardCheckoutSession(data) : snapshot.paymentMethod === "ach_debit" ? buildAchCheckoutSession(data) : buildWireCheckoutSession({ ...data,stripeCustomerId:"cus_Fixture" });
 }
 test("checkout renders only the exact two labels and no more than one checked box", () => {
-  const html=renderToStaticMarkup(<Choice choice="gift" giftAvailable disabled={false} onChange={()=>{}} />);
+  const html=renderToStaticMarkup(<Choice choice="gift" discountCents={12500} giftAvailable description="IDS coat" disabled={false} onChange={()=>{}} />);
   assert.equal((html.match(/type="checkbox"/g)??[]).length,2);
   assert.equal((html.match(/checked=""/g)??[]).length,1);
   assert.match(html,/\$125 Off/);
   assert.match(html,/Free Bonus Offer/);
-  assert.doesNotMatch(html,/coat|merchandise/i);
-  assert.doesNotMatch(renderToStaticMarkup(<Choice choice={undefined} giftAvailable={false} disabled={false} onChange={()=>{}} />), /Free Bonus Offer/);
+  assert.match(html,/IDS coat/);
+  assert.doesNotMatch(html,/for merchandise/i);
+  assert.doesNotMatch(renderToStaticMarkup(<Choice choice={undefined} discountCents={12500} giftAvailable={false} description="" disabled={false} onChange={()=>{}} />), /Free Bonus Offer/);
 });
 test("server accepts exactly one enum choice; no names, forms, or custom gift info", () => {
-  assert.equal(parseCheckoutRequest({ ...request,bonusOffer:"gift" }).bonusOffer,"gift");
+  assert.equal(parseCheckoutRequest({ ...request,bonusOffer:"gift",bonusOfferRevision:revision }).bonusOffer,"gift");
   assert.equal(parseCheckoutRequest(request).bonusOffer,undefined);
+  assert.throws(()=>parseCheckoutRequest({...request,bonusOffer:"gift"}));
+  assert.throws(()=>parseCheckoutRequest({...request,bonusOfferRevision:revision}));
   for (const invalid of [["gift","discount"],{gift:"anything"},null,"anything"]) assert.throws(()=>parseCheckoutRequest({ ...request,bonusOffer:invalid }));
   assert.throws(()=>parseCheckoutRequest({ ...request,bonusOffer:"gift",giftName:"unapproved" }));
   assert.notEqual(checkoutRequestFingerprint({ ...request,bonusOffer:"gift" }),checkoutRequestFingerprint({ ...request,bonusOffer:"discount" }));
@@ -104,6 +109,28 @@ test("gift confirmation projects only public wording; owner notification include
   assert.deepEqual(view.bonus,{ label:"Free Bonus Offer",discountCents:0 });
   assert.doesNotMatch(JSON.stringify(view),/ids_coat/);
   const notification=readFileSync("lib/notifications/payment-notifications.ts","utf8");
-  assert.match(notification,/bonusGiftFulfillmentLabel\(context.snapshot.bonusOffer\)/);
+  assert.match(notification,/\$\{bonus.label\} selected/);
   assert.match(notification,/\.\.\.bonusLines/);
+});
+
+test("admin defaults to off, switches independent, campaign descriptions bounded and explicit", () => {
+  const defaults=DEFAULT_CHECKOUT_OFFER_SETTINGS;
+  assert.deepEqual(publicCheckoutOfferSettings(defaults),{ discountCents:0,giftAvailable:false,description:"",revision:defaults.revision });
+  const cash=validateCheckoutOfferSettings({...defaults,discountEnabled:true,discountCents:10350});
+  const snapshot=applyBonusOffer(fixture("card"),"discount",{enabled:true,gift:null,discountCents:cash.discountCents});
+  assert.deepEqual(publicBonusOffer(snapshot.bonusOffer),{label:"$103.50 Off",discountCents:10350});
+  const gift=validateCheckoutOfferSettings({...defaults,giftEnabled:true,gift:"ids_coat",description:"IDS navy jacket"});
+  assert.equal(publicCheckoutOfferSettings(gift).description,"IDS navy jacket");
+  assert.equal(publicCheckoutOfferSettings(gift).discountCents,0);
+  for(const invalid of [{...defaults,giftEnabled:true},{...gift,description:"x".repeat(41)},{...gift,gift:"unlisted"},{...gift,description:"unrelated item"},{...cash,discountCents:0}]) assert.throws(()=>validateCheckoutOfferSettings(invalid));
+});
+test("operational discounts use authoritative machine price and the admin route authenticates reads and writes",()=>{
+  const pricing=readFileSync("lib/checkout/equipment-pricing.ts","utf8");
+  assert.match(pricing,/input.bonusOffer === "discount" && activeSalePriceCents/);
+  assert.match(pricing,/currentPrice\(withoutBonusStacking\(packagePriceSource\)/);
+  const resolver=readFileSync("lib/checkout/pricing-resolver.ts","utf8");
+  assert.match(resolver,/settings.revision !== input.bonusOfferRevision/);
+  const route=readFileSync("app/api/admin/checkout-offers/route.ts","utf8");
+  assert.equal((route.match(/!\(await isReviewAdmin\(\)\)/g)??[]).length,2);
+  assert.match(route,/validateCheckoutOfferSettings\(JSON.parse/);
 });

@@ -19,7 +19,7 @@ import {
 import type { CustomerInformationValues } from "@/lib/products/types";
 import type { CheckoutSubmissionKind } from "@/lib/checkout/handoff";
 import CheckoutBonusChoice from "./CheckoutBonusChoice";
-import { BONUS_DISCOUNT_CENTS, BONUS_DISCOUNT_LABEL, type BonusOfferChoice } from "@/lib/checkout/bonus-offer";
+import { bonusDiscountLabel, type BonusOfferChoice } from "@/lib/checkout/bonus-offer";
 import { calculateAchDiscount, formatPaymentCents } from "@/lib/checkout/payment-methods";
 import type { MachineOptionalServices } from "@/lib/checkout/types";
 import { EMPTY_OPTIONAL_SERVICES } from "@/lib/checkout/optional-services";
@@ -28,7 +28,7 @@ type SubmitStatus = "idle" | "submitting" | "success" | "error";
 
 type PurchaseSummaryProps = {
   optionalServices?: MachineOptionalServices;
-  checkoutBonus?: { choice: BonusOfferChoice | undefined; giftAvailable: boolean; onChange: (choice: BonusOfferChoice | undefined) => void };
+  checkoutBonus?: { choice: BonusOfferChoice | undefined; discountCents: number; giftAvailable: boolean; description: string; onChange: (choice: BonusOfferChoice | undefined) => void };
   selectedProduct: CatalogProduct;
   buildSelection: ProductBuildSelection;
   purchaseMethodLabel: string;
@@ -69,7 +69,7 @@ export default function PurchaseSummary({
   const selectedProductIsYarbo = isYarboProduct(selectedProduct);
   const isQuote = submissionKind === "quote";
   const isAch = submissionKind === "ach_debit";
-  const cashOffer = checkoutBonus?.choice === "discount" ? BONUS_DISCOUNT_CENTS : 0;
+  const cashOffer = checkoutBonus?.choice === "discount" ? checkoutBonus.discountCents : 0;
   const netConfiguredTotal = configuredTotalCents - cashOffer;
   const achDisplay = calculateAchDiscount(netConfiguredTotal);
   const supportCents = optionalServices.remoteSupport && !isQuote ? 10000 : 0;
@@ -130,7 +130,7 @@ export default function PurchaseSummary({
               {isAch ? "ACH Estimate Before Tax" : "Configured Price Estimate"}
             </p>
 
-            {cashOffer > 0 && <div className="mt-3 flex max-w-xl justify-between gap-6 text-sm font-bold"><span>{BONUS_DISCOUNT_LABEL}</span><span>-{formatPaymentCents(cashOffer)}</span></div>}
+            {cashOffer > 0 && <div className="mt-3 flex max-w-xl justify-between gap-6 text-sm font-bold"><span>{bonusDiscountLabel(cashOffer)}</span><span>-{formatPaymentCents(cashOffer)}</span></div>}
             {isAch ? (
               <div className="mt-3 max-w-xl space-y-3">
                 <div className="flex items-center justify-between gap-6 text-sm font-semibold text-slate-300">

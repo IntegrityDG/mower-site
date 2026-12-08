@@ -3,6 +3,7 @@ import { checkoutDisplayName, validateCheckoutEligibility, type CheckoutCatalog,
 import { CheckoutRejectionError, type CatalogSourceReference, type CheckoutRequest, type OrderPriceItem, type OrderPriceSnapshot } from "./types";
 import { resolvePaymentAdjustments } from "./payment-pricing";
 import { applyActivePriceSchedule, selectActivePriceSchedule, type ActivePriceSchedule } from "@/lib/catalog/active-price-schedule";
+import { activeSalePriceCents } from "@/lib/pricing-program/policy";
 import { operationalPriceCents } from "./operational-price";
 import { yarboPackagePriceSource } from "./yarbo-package-price";
 
@@ -28,13 +29,17 @@ export function resolveEquipmentCatalogPricing(input: CheckoutRequest, catalog: 
     notice: `This order includes a ${eligibility.variant.name} Early Access pre-order. ${PREORDER_FULFILLMENT_NOTICE}`,
   } : undefined;
   const sources: CatalogSourceReference[] = [{ table: "catalog_products", id: product.id }];
+  const withoutBonusStacking = (row: PriceableRow) => {
+    if (input.bonusOffer === "discount" && activeSalePriceCents(row, now) !== null) {
+      throw new CheckoutRejectionError("INCOMPATIBLE_SELECTION", "The checkout discount does not apply to a machine or bundle already on sale.");
+    }
+    return row;
+  };
   const effectivePrice = (row: PriceableRow, type: "product" | "variant" | "option" | "package") => {
     const schedule = selectActivePriceSchedule(schedules, type, row.id, now);
-    if (schedule) {
-      sources.push({ table: "catalog_price_schedules", id: schedule.id });
-      return currentPrice(applyActivePriceSchedule(row, schedule), now, everydayLowPriceEnabled);
-    }
-    return currentPrice(row, now, everydayLowPriceEnabled);
+    if (schedule) sources.push({ table: "catalog_price_schedules", id: schedule.id });
+    const priceRow = applyActivePriceSchedule(row, schedule);
+    return currentPrice(type === "option" ? priceRow : withoutBonusStacking(priceRow), now, everydayLowPriceEnabled);
   };
   const chargeable: OrderPriceItem[] = [];
   const included: OrderPriceItem[] = [];
@@ -73,7 +78,7 @@ export function resolveEquipmentCatalogPricing(input: CheckoutRequest, catalog: 
     const packagePriceSource = yarboPackagePriceSource(eligibility.selectedPackage, eligibility.corePrice);
     const amount = packagePriceSource === eligibility.selectedPackage
       ? effectivePrice(eligibility.selectedPackage, "package")
-      : currentPrice(packagePriceSource, now, everydayLowPriceEnabled);
+      : currentPrice(withoutBonusStacking(packagePriceSource), now, everydayLowPriceEnabled);
     sources.push({ table: "catalog_packages", id: eligibility.selectedPackage.id });
     if (eligibility.variant) sources.push({ table: "catalog_product_variants", id: eligibility.variant.id });
     if (eligibility.corePrice) sources.push({ table: "catalog_package_core_prices", id: eligibility.corePrice.id });

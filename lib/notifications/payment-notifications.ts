@@ -1,6 +1,6 @@
 import "server-only";
 import { sendIdsNotification } from "@/lib/email";
-import { bonusGiftFulfillmentLabel, publicBonusOffer } from "@/lib/checkout/bonus-offer";
+import { publicBonusOffer } from "@/lib/checkout/bonus-offer";
 import { getSupabaseServiceClient } from "@/lib/supabase";
 import type { OrderPriceSnapshot } from "@/lib/checkout/types";
 import { paymentNotificationEventKey } from "@/lib/notifications/notification-keys";
@@ -50,9 +50,8 @@ export function paymentNotificationMessage(type: PaymentNotificationType, contex
   ] : [];
   const newOrderAddress = type === "paid" || type === "ach_processing" ? ["", ...shippingAddressLines(context.shippingAddress), ""] : [];
   const bonus = publicBonusOffer(context.snapshot.bonusOffer);
-  const fulfillmentGift = bonusGiftFulfillmentLabel(context.snapshot.bonusOffer);
   const bonusLines = bonus ? [bonus.discountCents ? `${bonus.label}: -${money(bonus.discountCents)}` :
-    `${bonus.label}: ${money(0)}`, ...(fulfillmentGift ? [`Bonus item: ${fulfillmentGift}`] : [])] : [];
+    `${bonus.label} selected`] : [];
   return { subject: titles[type], text: [
     ...status, `Order: ${context.publicReference}`, `Customer: ${context.customerName}`,
     `Email: ${context.customerEmail ?? "Not supplied"}`, `Phone: ${context.customerPhone ?? "Not supplied"}`,

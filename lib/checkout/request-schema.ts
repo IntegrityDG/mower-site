@@ -32,7 +32,7 @@ const record = (value: unknown): value is Record<string, unknown> => Boolean(val
 const nullableString = (value: unknown) => value === null || typeof value === "string";
 
 export function parseCheckoutRequest(value: unknown): CheckoutRequest {
-  if (!record(value) || !allowed(value, ["requestId", "paymentMethod", "selection", "customer", "referral", "shippingAddress", "optionalServices", "bonusOffer"])) throw new Error("Invalid or unknown checkout request properties.");
+  if (!record(value) || !allowed(value, ["requestId", "paymentMethod", "selection", "customer", "referral", "shippingAddress", "optionalServices", "bonusOffer", "bonusOfferRevision"])) throw new Error("Invalid or unknown checkout request properties.");
   if (typeof value.requestId !== "string" || !uuid.test(value.requestId)) throw new Error("Invalid request UUID.");
   if (value.paymentMethod !== "card" && value.paymentMethod !== "ach_debit" && value.paymentMethod !== "wire_transfer") throw new Error("Unsupported payment method.");
   if (!record(value.selection) || !allowed(value.selection, ["productId", "variantId", "purchaseMode", "packageId", "options", "includeBaseProduct"])) throw new Error("Invalid or unknown selection properties.");
@@ -72,5 +72,8 @@ export function parseCheckoutRequest(value: unknown): CheckoutRequest {
   if (!shipping.line1 || !shipping.city || !shipping.state || !shipping.postalCode || shipping.line1.length > 200 || (shipping.line2?.length ?? 0) > 200 || shipping.city.length > 100 || shipping.state.length > 50 || shipping.postalCode.length > 20) throw new Error("Invalid shipping address.");
   const stateCode = contiguousUsShippingStateCode(shipping.state);
   if (!stateCode) throw new CheckoutRejectionError("UNSUPPORTED_SHIPPING_DESTINATION", IDS_SHIPPING_REGION_MESSAGE);
-  return { ...(value.bonusOffer === undefined ? {} : { bonusOffer: parseBonusOfferChoice(value.bonusOffer) }), ...(value.optionalServices === undefined ? {} : { optionalServices: parseOptionalServices(value.optionalServices) }), requestId: value.requestId, paymentMethod: value.paymentMethod, selection: { productId: selection.productId, variantId: selection.variantId as string | null, purchaseMode: selection.purchaseMode as CheckoutRequest["selection"]["purchaseMode"], packageId: selection.packageId as string | null, options, includeBaseProduct: selection.includeBaseProduct }, customer: { name: customerName, email: customerEmail, phone: customerPhone }, referral, shippingAddress: shipping };
+  const bonusOffer = value.bonusOffer === undefined ? undefined : parseBonusOfferChoice(value.bonusOffer);
+  const revision = value.bonusOfferRevision;
+  if (bonusOffer ? typeof revision !== "string" || revision.length>50 || !Number.isFinite(Date.parse(revision)) : revision !== undefined) throw new CheckoutRejectionError("INVALID_REQUEST", "Refresh checkout offers and try again.");
+  return { ...(bonusOffer ? { bonusOffer, bonusOfferRevision: revision as string } : {}), ...(value.optionalServices === undefined ? {} : { optionalServices: parseOptionalServices(value.optionalServices) }), requestId: value.requestId, paymentMethod: value.paymentMethod, selection: { productId: selection.productId, variantId: selection.variantId as string | null, purchaseMode: selection.purchaseMode as CheckoutRequest["selection"]["purchaseMode"], packageId: selection.packageId as string | null, options, includeBaseProduct: selection.includeBaseProduct }, customer: { name: customerName, email: customerEmail, phone: customerPhone }, referral, shippingAddress: shipping };
 }

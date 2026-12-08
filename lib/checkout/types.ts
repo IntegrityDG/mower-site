@@ -50,6 +50,7 @@ export type StructuredShippingAddress = {
 export type CheckoutRequest = {
   requestId: string;
   bonusOffer?: BonusOfferChoice;
+  bonusOfferRevision?: string;
   paymentMethod: CheckoutPaymentMethod;
   selection: {
     productId: string; variantId: string | null; purchaseMode: CheckoutPurchaseMode;

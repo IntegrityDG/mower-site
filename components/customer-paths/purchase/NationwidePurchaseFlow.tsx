@@ -25,13 +25,13 @@ import { buildAvailabilityIssues, catalogOptionIsAvailable, removeUnavailableBui
 import { isSelfServiceProduct, productRequiresAvailabilityCheck } from "@/lib/catalog/sales-mode";
 import { isPublicEquipmentProductSlug } from "@/lib/catalog/product-routing";
 import { lymowVariantPage, type LymowConfiguration } from "@/lib/catalog/lymow-variant-pages";
-import { yarboCoreCanBeSelected } from "@/lib/catalog/yarbo-core";
+import { yarboCoreCanBeSelected, yarboCorePrice } from "@/lib/catalog/yarbo-core";
 import { isYarboWinterBuildSearch, yarboWinterSelectionFromSearch } from "@/lib/catalog/yarbo-winter-page";
 import {
   checkoutEndpoint,
   checkoutSubmissionKind,
 } from "@/lib/checkout/handoff";
-import { BONUS_DISCOUNT_CENTS, qualifiesForBonusOffer, type BonusOfferChoice } from "@/lib/checkout/bonus-offer";
+import { qualifiesForBonusOffer, type BonusOfferChoice } from "@/lib/checkout/bonus-offer";
 import type { CheckoutRequest } from "@/lib/checkout/types";
 import type {
   CatalogProduct,
@@ -477,14 +477,22 @@ export default function NationwidePurchaseFlow({
         )
       : "quote";
 
-  const bonusSelectionKey = JSON.stringify([selectedProduct?.id, buildSelection.variantId, buildSelection.packageId, buildSelection.includeBaseProduct, buildSelection.purchaseMode]);
-  const bonusBuild = selectedProduct && catalog?.checkoutBonus?.enabled && submissionKind !== "quote"
+  const bonusSettings = catalog?.checkoutBonus;
+  const bonusSelectionKey = JSON.stringify([selectedProduct?.id, buildSelection.variantId, buildSelection.packageId, buildSelection.includeBaseProduct, buildSelection.purchaseMode, bonusSettings?.revision]);
+  const bonusBuild = selectedProduct && bonusSettings && (bonusSettings.discountCents || bonusSettings.giftAvailable) && submissionKind !== "quote"
     ? resolveBuildSelection(selectedProduct, buildSelection) : null;
-  const showCheckoutBonus = Boolean(selectedProduct && bonusBuild && bonusBuild.equipmentTotalCents > BONUS_DISCOUNT_CENTS &&
-    qualifiesForBonusOffer(selectedProduct.slug, selectedProduct.slug === "lymow-one-plus" || Boolean(bonusBuild.selectedPackage || bonusBuild.yarboCoreSelected)));
-  const giftAvailable = Boolean(catalog?.checkoutBonus?.giftAvailable);
+  const bonusEligible = selectedProduct && bonusBuild && !bonusBuild.hasUnpricedEquipment &&
+    qualifiesForBonusOffer(selectedProduct.slug, selectedProduct.slug === "lymow-one-plus" || Boolean(bonusBuild.selectedPackage || bonusBuild.yarboCoreSelected));
+  const primaryBonusPrice = bonusEligible && selectedProduct && bonusBuild
+    ? (selectedProduct.slug === "yarbo" && bonusBuild.selectedVariant
+      ? yarboCorePrice(selectedProduct,bonusBuild.selectedVariant,bonusBuild.selectedPackage)
+      : bonusBuild.selectedPackage ?? bonusBuild.selectedVariant ?? selectedProduct)
+    : null;
+  const discountCents = primaryBonusPrice && !primaryBonusPrice.saleIsActive && (primaryBonusPrice.currentPriceCents ?? 0) > (bonusSettings?.discountCents ?? 0) ? bonusSettings?.discountCents ?? 0 : 0;
+  const giftAvailable = Boolean(primaryBonusPrice && (primaryBonusPrice.currentPriceCents ?? 0) > 0 && bonusSettings?.giftAvailable);
+  const showCheckoutBonus = discountCents > 0 || giftAvailable;
   const bonusChoice = showCheckoutBonus && checkoutBonus?.selectionKey === bonusSelectionKey &&
-    (checkoutBonus.choice === "discount" || giftAvailable) ? checkoutBonus.choice : undefined;
+    (checkoutBonus.choice === "discount" ? discountCents > 0 : giftAvailable) ? checkoutBonus.choice : undefined;
 
   useEffect(() => {
     if (!catalog || !selectedProductId) return;
@@ -847,7 +855,7 @@ export default function NationwidePurchaseFlow({
       const checkoutRequest: CheckoutRequest = {
         requestId: crypto.randomUUID(),
         optionalServices,
-        ...(bonusChoice ? { bonusOffer: bonusChoice } : {}),
+        ...(bonusChoice && bonusSettings ? { bonusOffer: bonusChoice, bonusOfferRevision: bonusSettings.revision } : {}),
         paymentMethod: submissionKind,
         selection: {
           productId: selectedProduct.id,
@@ -1138,7 +1146,7 @@ export default function NationwidePurchaseFlow({
         <PurchaseSummary
           optionalServices={optionalServices}
           checkoutBonus={showCheckoutBonus ? {
-            choice: bonusChoice, giftAvailable,
+            choice: bonusChoice, discountCents, giftAvailable, description: bonusSettings?.description ?? "",
             onChange: choice => setCheckoutBonus(choice ? { selectionKey: bonusSelectionKey, choice } : null),
           } : undefined}
           selectedProduct={selectedProduct}
