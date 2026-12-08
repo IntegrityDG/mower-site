@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ConfigurationDestination } from "@/lib/checkout/selection-navigation";
 import { yarboPackagesDuringSale, yarboPackageCard, yarboPackageForCore, yarboSaleForCore, yarboSaleExtraNames, yarboSaleLabel } from "@/lib/catalog/yarbo-sale-packages";
 import YarboCoreInclusions from "@/components/equipment/YarboCoreInclusions";
 import CatalogCardImage from "@/components/equipment/CatalogCardImage";
@@ -11,6 +12,7 @@ import BuilderCorePrice from "./BuilderCorePrice";
 import CoreAvailabilityBadge from "@/components/equipment/CoreAvailabilityBadge";
 import PreorderNotice from "@/components/equipment/PreorderNotice";
 import LymowConfigurationChoices from "./LymowConfigurationChoices";
+import MultiItemCheckoutHelp from "./MultiItemCheckoutHelp";
 import { isLymowEnhancedPackage } from "@/lib/catalog/lymow-enhanced-packages";
 import YarboPackageGroupSelector from "./YarboPackageGroupSelector";
 import { selectedYarboCore, yarboCoreCanBeSelected, yarboCorePrice, yarboCoreVariants } from "@/lib/catalog/yarbo-core";
@@ -57,6 +59,9 @@ type ProductConfigurationProps = {
   onChangeOptionQuantity: (optionId: string, quantity: number) => void;
   onSelectPurchaseMode: (mode: YarboPurchaseMode) => void;
   onToggleBaseProduct: (selected: boolean) => void;
+  onNavigateChoice?: (destination: ConfigurationDestination) => void;
+  onContinue?: () => void;
+  canContinue?: boolean;
 };
 
 const packageFilters = [
@@ -127,6 +132,9 @@ export default function ProductConfiguration({
   onChangeOptionQuantity,
   onSelectPurchaseMode,
   onToggleBaseProduct,
+  onNavigateChoice,
+  onContinue,
+  canContinue,
 }: ProductConfigurationProps) {
   if (!product.isAvailable) {
     return <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-6 font-black text-amber-950">{product.name} is currently unavailable. Choose another product to continue.</p>;
@@ -141,7 +149,10 @@ export default function ProductConfiguration({
         onChangeOptionQuantity={onChangeOptionQuantity}
         onSelectPurchaseMode={onSelectPurchaseMode}
         onToggleBaseProduct={onToggleBaseProduct}
-      />{selection.purchaseMode && <OptionalAccessories product={product} selection={selection} onChangeOptionQuantity={onChangeOptionQuantity}/>}</>
+        onNavigateChoice={onNavigateChoice}
+        onContinue={onContinue}
+        canContinue={canContinue}
+      />{selection.purchaseMode && <OptionalAccessories product={product} selection={selection} onChangeOptionQuantity={onChangeOptionQuantity} onContinue={onContinue} canContinue={canContinue}/>}</>
     );
   }
 
@@ -152,14 +163,15 @@ export default function ProductConfiguration({
       onSelectVariant={onSelectVariant}
       onSelectPackage={onSelectPackage}
       onChangeOptionQuantity={onChangeOptionQuantity}
-    /><OptionalAccessories product={product} selection={selection} onChangeOptionQuantity={onChangeOptionQuantity}/></>
+      onNavigateChoice={onNavigateChoice}
+    /><OptionalAccessories product={product} selection={selection} onChangeOptionQuantity={onChangeOptionQuantity} onContinue={onContinue} canContinue={canContinue}/></>
   );
 }
 
-function OptionalAccessories({product,selection,onChangeOptionQuantity}:{product:CatalogProduct;selection:ProductBuildSelection;onChangeOptionQuantity:(id:string,q:number)=>void}){
-  const [open,setOpen]=useState(false);const[search,setSearch]=useState("");const accessories=builderAccessoryOptions(product).filter(o=>o.name.toLowerCase().includes(search.toLowerCase()));
-  if(!accessories.length)return null;
-  return <section className="mt-8 rounded-[2rem] border border-emerald-200 bg-emerald-50/40 p-5 md:p-7"><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex w-full items-center justify-between text-left"><span><span className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Optional Accessories &amp; Parts</span><span className="mt-2 block text-2xl font-black">Add Optional Accessories &amp; Parts</span></span><span className="text-2xl">{open?'−':'+'}</span></button>{open&&<div className="mt-6"><label className="block font-bold">Search accessories<input value={search} onChange={e=>setSearch(e.target.value)} className="mt-2 w-full rounded-xl border bg-white p-3"/></label><div className="mt-5 grid gap-4 lg:grid-cols-2">{accessories.map(option=>{const q=quantityForOption(selection,option);return <article key={option.id} className="rounded-2xl border bg-white p-4"><CatalogCardImage image={catalogCardImage(option, product)} /><h4 className="font-black">{option.name}</h4><p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p><OptionPrice product={product} option={option}/><div className="mt-3 flex items-center gap-3"><button type="button" disabled={!option.isAvailable} aria-label={`Decrease ${option.name} quantity`} onClick={()=>onChangeOptionQuantity(option.id,clampQuantity(option,q-1))} className="h-9 w-9 rounded-lg border font-black disabled:cursor-not-allowed disabled:opacity-40">−</button><span className="min-w-6 text-center font-black">{q}</span><button type="button" disabled={!option.isAvailable} aria-label={`Increase ${option.name} quantity`} onClick={()=>onChangeOptionQuantity(option.id,clampQuantity(option,q+1))} className="h-9 w-9 rounded-lg border font-black disabled:cursor-not-allowed disabled:opacity-40">+</button></div></article>})}</div></div>}</section>
+function OptionalAccessories({product,selection,onChangeOptionQuantity,onContinue,canContinue}:Pick<ProductConfigurationProps,"product"|"selection"|"onChangeOptionQuantity"|"onContinue"|"canContinue">){
+  const [open,setOpen]=useState(false);const[search,setSearch]=useState("");const availableAccessories=builderAccessoryOptions(product);const accessories=availableAccessories.filter(o=>o.name.toLowerCase().includes(search.toLowerCase()));
+  if(!availableAccessories.length)return null;
+  return <section className="mt-8 rounded-[2rem] border border-emerald-200 bg-emerald-50/40 p-5 md:p-7"><button type="button" data-checkout-stop="yarbo-accessories" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex w-full items-center justify-between text-left"><span><span className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Optional Accessories &amp; Parts</span><span className="mt-2 block text-2xl font-black">Add Optional Accessories &amp; Parts</span></span><span className="text-2xl">{open?'−':'+'}</span></button>{open&&<div className="mt-6"><MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} /><label className="mt-4 block font-bold">Search accessories<input value={search} onChange={e=>setSearch(e.target.value)} className="mt-2 w-full rounded-xl border bg-white p-3"/></label><div className="mt-5 grid gap-4 lg:grid-cols-2">{accessories.map(option=>{const q=quantityForOption(selection,option);return <article key={option.id} className="rounded-2xl border bg-white p-4"><CatalogCardImage image={catalogCardImage(option, product)} /><h4 className="font-black">{option.name}</h4><p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p><OptionPrice product={product} option={option}/><div className="mt-3 flex items-center gap-3"><button type="button" disabled={!option.isAvailable} aria-label={`Decrease ${option.name} quantity`} onClick={()=>onChangeOptionQuantity(option.id,clampQuantity(option,q-1))} className="h-9 w-9 rounded-lg border font-black disabled:cursor-not-allowed disabled:opacity-40">−</button><span className="min-w-6 text-center font-black">{q}</span><button type="button" disabled={!option.isAvailable} aria-label={`Increase ${option.name} quantity`} onClick={()=>onChangeOptionQuantity(option.id,clampQuantity(option,q+1))} className="h-9 w-9 rounded-lg border font-black disabled:cursor-not-allowed disabled:opacity-40">+</button></div></article>})}</div></div>}</section>
 }
 
 function YarboConfiguration({
@@ -170,6 +182,9 @@ function YarboConfiguration({
   onChangeOptionQuantity,
   onSelectPurchaseMode,
   onToggleBaseProduct,
+  onNavigateChoice,
+  onContinue,
+  canContinue,
 }: ProductConfigurationProps) {
   const [activeGroup, setActiveGroup] = useState<YarboPackageGroupKey>("mower-pro");
   const currentPackages = yarboPackagesDuringSale(product);
@@ -201,12 +216,14 @@ function YarboConfiguration({
     if (!catalogPackage || !catalogPackageIsAvailable(catalogPackage)) return;
     onSelectPurchaseMode("complete-system");
     onSelectPackage(packageId);
+    onNavigateChoice?.("complete-core");
   }
 
   function toggleCore() {
     if (!product.isAvailable) return;
     onSelectPurchaseMode("individual-equipment");
     onToggleBaseProduct(!coreSelected);
+    if (!coreSelected) onNavigateChoice?.("individual-core");
   }
 
   function toggleModule(option: CatalogOption) {
@@ -238,7 +255,7 @@ function YarboConfiguration({
       <div className="mt-7 grid gap-4 md:grid-cols-2">
         <button
           type="button"
-          onClick={() => onSelectPurchaseMode("complete-system")}
+          onClick={() => { onSelectPurchaseMode("complete-system"); onNavigateChoice?.("complete-packages"); }}
           aria-pressed={completeMode}
           className={`rounded-[2rem] border p-5 text-left transition ${
             completeMode
@@ -260,7 +277,7 @@ function YarboConfiguration({
 
         <button
           type="button"
-          onClick={() => onSelectPurchaseMode("individual-equipment")}
+          onClick={() => { onSelectPurchaseMode("individual-equipment"); onNavigateChoice?.("individual-equipment"); }}
           aria-pressed={individualMode}
           className={`rounded-[2rem] border p-5 text-left transition ${
             individualMode
@@ -290,7 +307,7 @@ function YarboConfiguration({
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
                 Complete Yarbo Systems
               </p>
-              <h4 className="mt-2 text-2xl font-black text-slate-950">
+              <h4 data-checkout-stop="complete-packages" className="mt-2 text-2xl font-black text-slate-950">
                 Choose one complete package.
               </h4>
               <p className="mt-2 max-w-4xl leading-7 text-slate-600">
@@ -420,15 +437,15 @@ function YarboConfiguration({
             ))}
           </div>
           {coreVariants.length > 0 && <fieldset className="mt-7 rounded-2xl border border-emerald-300 bg-white p-5">
-            <legend className="px-2 text-lg font-black text-slate-950">Choose your Core</legend>
-            <p className="mb-4 text-sm text-slate-600">One Core powers the selected package and its included modules.</p>
+            <legend data-checkout-stop="complete-core" className="px-2 text-lg font-black text-slate-950">Choose your Core</legend>
+            <p className="mb-4 text-sm text-slate-600">Choose a Core for this package, then you can add optional accessories.</p>
             <div className="grid gap-3 md:grid-cols-2">
               {coreVariants.map((core) => {
                 const catalogPackage = selectedCard ? yarboPackageForCore(product, selectedCard, core.id) : null;
                 const price = catalogPackage ? yarboCorePrice(product, core, catalogPackage) : null;
                 const selectable = Boolean(catalogPackage && yarboCoreCanBeSelected(product, core, catalogPackage));
                 return <label key={core.id} className={`flex min-w-0 gap-3 rounded-xl border p-4 ${selection.variantId === core.id ? "border-emerald-700 bg-emerald-50" : "border-slate-300"} ${!selectable ? "cursor-not-allowed bg-slate-100" : "cursor-pointer"}`}>
-                  <input type="radio" name="yarbo-complete-core" value={core.id} checked={selection.variantId === core.id} disabled={!selectable} onChange={() => onSelectVariant(core.id)} className="mt-1 h-5 w-5 shrink-0 accent-emerald-700" aria-describedby={`yarbo-core-status-${core.id}`} />
+                  <input type="radio" name="yarbo-complete-core" value={core.id} checked={selection.variantId === core.id} disabled={!selectable} onChange={() => onSelectVariant(core.id)} onClick={(event) => { if (event.detail > 0) onNavigateChoice?.("yarbo-accessories"); }} className="mt-1 h-5 w-5 shrink-0 accent-emerald-700" aria-describedby={`yarbo-core-status-${core.id}`} />
                   <span className="min-w-0 flex-1"><CatalogCardImage image={catalogCardImage(core, product)} /><strong className="block text-lg">{core.name}</strong><span id={`yarbo-core-status-${core.id}`} className="block text-sm font-bold uppercase text-slate-700"><CoreAvailabilityBadge core={core} />{!catalogPackage ? " · Choose a package first" : ""}</span><span className="mt-2 block"><BuilderCorePrice core={core} price={price} fallbackMsrp={selectedCard ? yarboCorePrice(product, core, selectedCard)?.displayMsrpPriceCents : null} offerName={catalogPackage?.name} /></span></span>
                 </label>;
               })}
@@ -444,7 +461,7 @@ function YarboConfiguration({
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
                 Individual Yarbo Equipment
               </p>
-              <h4 className="mt-2 text-2xl font-black text-slate-950">
+              <h4 data-checkout-stop="individual-equipment" className="mt-2 text-2xl font-black text-slate-950">
                 Select standalone Yarbo equipment.
               </h4>
               <p className="mt-2 max-w-4xl leading-7 text-slate-600">
@@ -458,6 +475,7 @@ function YarboConfiguration({
             </span>
           </div>
 
+          <MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} />
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <button
               type="button"
@@ -560,7 +578,7 @@ function YarboConfiguration({
           </div>
 
           {coreVariants.length > 0 && <fieldset className="mt-6 rounded-2xl border border-emerald-300 bg-white p-5">
-            <legend className="px-2 text-lg font-black">Choose your Core</legend>
+            <legend data-checkout-stop="individual-core" className="px-2 text-lg font-black">Choose your Core</legend>
             <p className="mb-4 text-sm text-slate-600">Add a Core above to order it with individual modules. Module-only orders do not include a Core.</p>
             <div className="grid gap-3 md:grid-cols-2">{coreVariants.map((core) => {
               const selectable = coreSelected && yarboCoreCanBeSelected(product, core);
@@ -595,6 +613,7 @@ function StandardProductConfiguration({
   onSelectVariant,
   onSelectPackage,
   onChangeOptionQuantity,
+  onNavigateChoice,
 }: Pick<
   ProductConfigurationProps,
   | "product"
@@ -602,6 +621,7 @@ function StandardProductConfiguration({
   | "onSelectVariant"
   | "onSelectPackage"
   | "onChangeOptionQuantity"
+  | "onNavigateChoice"
 >) {
   const [packageFilter, setPackageFilter] = useState("all");
 
@@ -646,6 +666,7 @@ function StandardProductConfiguration({
 
     if (!group.isRequired && currentQuantity > 0) return;
     onChangeOptionQuantity(option.id, Math.max(1, option.minimumQuantity));
+    onNavigateChoice?.({ afterGroup: group.id });
   }
 
   function renderSelectableOption(
@@ -808,7 +829,7 @@ function StandardProductConfiguration({
 
       {isYarboPacManCoreSystem(product) && <YarboCoreInclusions />}
 
-      {product.slug === "lymow-one-plus" && <LymowConfigurationChoices product={product} selection={selection} onSelectVariant={onSelectVariant} onSelectPackage={onSelectPackage} />}
+      {product.slug === "lymow-one-plus" && <LymowConfigurationChoices product={product} selection={selection} onSelectVariant={(id) => { onSelectVariant(id); onNavigateChoice?.("standard-packages"); }} onSelectPackage={(id) => { onSelectPackage(id); onNavigateChoice?.("equipment-extras"); }} />}
 
       {product.slug !== "lymow-one-plus" && product.variants.length > 0 && !selectedPackage?.adminManaged && (
         <section className="mt-8 rounded-[2rem] border border-slate-300 bg-slate-50 p-5 md:p-7">
@@ -817,7 +838,7 @@ function StandardProductConfiguration({
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
                 Required Configuration
               </p>
-              <h4 className="mt-2 text-xl font-black text-slate-950">
+              <h4 data-checkout-stop="standard-variant" className="mt-2 text-xl font-black text-slate-950">
                 Choose one machine configuration
               </h4>
             </div>
@@ -835,7 +856,7 @@ function StandardProductConfiguration({
                   key={variant.id}
                   type="button"
                   disabled={!variant.isAvailable}
-                  onClick={() => onSelectVariant(variant.id)}
+                  onClick={() => { onSelectVariant(variant.id); onNavigateChoice?.(selection.packageId ? "equipment-extras" : "standard-packages"); }}
                   aria-pressed={isSelected}
                   className={`rounded-2xl border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
                     isSelected
@@ -889,7 +910,7 @@ function StandardProductConfiguration({
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
                 {product.packages.every((item) => item.adminManaged) ? "Package Options" : "Required Package"}
               </p>
-              <h4 className="mt-2 text-xl font-black text-slate-950">
+              <h4 data-checkout-stop="standard-packages" className="mt-2 text-xl font-black text-slate-950">
                 Choose one complete package
               </h4>
               <p className="mt-2 leading-7 text-slate-600">
@@ -929,7 +950,7 @@ function StandardProductConfiguration({
                   key={catalogPackage.id}
                   type="button"
                   disabled={!available}
-                  onClick={() => onSelectPackage(catalogPackage.id)}
+                  onClick={() => { onSelectPackage(catalogPackage.id); onNavigateChoice?.(!catalogPackage.adminManaged && product.variants.length && !selection.variantId ? "standard-variant" : "equipment-extras"); }}
                   aria-pressed={isSelected}
                   className={`rounded-2xl border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
                     isSelected
@@ -1056,12 +1077,13 @@ function StandardProductConfiguration({
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
                       {group.isRequired ? "Required Selection" : "Available Options"}
                     </p>
-                    <h4 className="mt-2 text-xl font-black text-slate-950">
+                    <h4 data-checkout-stop="equipment-extras" data-checkout-option-group={group.id} className="mt-2 text-xl font-black text-slate-950">
                       {group.name}
                     </h4>
                     <p className="mt-2 leading-7 text-slate-600">
                       {group.description}
                     </p>
+                    {(group.selectionType === "multiple" || group.selectionType === "quantity") && <p className="mt-2 text-sm font-bold">Select all you want, then click Continue.</p>}
                   </div>
                   <span className="w-fit rounded-full bg-slate-950 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
                     {group.selectionType === "multiple"
@@ -1088,12 +1110,11 @@ function StandardProductConfiguration({
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
               Accessories and Replacement Items
             </p>
-            <h4 className="mt-2 text-xl font-black text-slate-950">
+            <h4 data-checkout-stop="equipment-extras ungrouped-extras" className="mt-2 text-xl font-black text-slate-950">
               Add any additional equipment you need
             </h4>
             <p className="mt-2 leading-7 text-slate-600">
-              Set the quantity to zero for anything you do not want included in
-              the request.
+              Select all you want, then click Continue. Set the quantity to zero for anything you don’t want.
             </p>
 
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
