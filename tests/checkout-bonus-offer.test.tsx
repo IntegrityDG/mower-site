@@ -31,7 +31,7 @@ function fixture(paymentMethod: CheckoutPaymentMethod, itemType: "product" | "pa
     currency:"usd", paymentMethod, purchaseMode:"standard", product:{ id:request.selection.productId, slug:"lymow-one-plus", name:"Fixture mower" }, variant:null,
     chargeableItems:[{ itemType, sourceId:"fixture-catalog-item", sku:null, name:"Fixture mower", description:null, quantity:1, unitAmountCents:amount, extendedAmountCents:amount, includedInPackagePrice:false, parentSourceId:null }],
     includedPackageComponents:[], ...resolvePaymentAdjustments(amount,paymentMethod), pricedAt:"2026-12-08T18:00:00Z",
-    warnings:[], catalogSources:[], safeMetadata:{ phase:"4B2B",discountPolicy:paymentMethod === "card" ? "none" : "bank-payment-275bps-v1" },
+    warnings:[], catalogSources:[], safeMetadata:{ phase:"4B2B",discountPolicy:paymentMethod === "wire_transfer" ? "bank-payment-275bps-v1" : "none" },
   };
 }
 const sessionInput = (snapshot: OrderPriceSnapshot) => ({ snapshot,orderId:"order",attemptId:"attempt",publicReference:"IDS-FIXTURE",customerEmail:null,appBaseUrl:"https://example.com",signingSecret:"fixture-only",returnPath:"/equipment/lymow-one-plus",cancelExpiresAt:1800000,taxDelivery:{ name:"Fixture",address:request.shippingAddress } });

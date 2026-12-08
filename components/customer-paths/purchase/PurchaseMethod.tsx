@@ -1,6 +1,6 @@
 import type { PurchaseMethodKey } from "@/lib/products/types";
 import Link from "next/link";
-import { calculateAchDiscount } from "@/lib/checkout/payment-methods";
+import { formatPaymentCents } from "@/lib/checkout/payment-methods";
 import type { PaymentMethodAvailabilityLoadState } from "@/lib/payment-method-settings/types";
 
 type PurchaseMethodProps = {
@@ -25,7 +25,7 @@ export default function PurchaseMethod({
   const payInFullSelected = selectedMethod === "pay-in-full";
   const achSelected = selectedMethod === "ach";
   const hearthSelected = selectedMethod === "hearth-financing";
-  const achDisplay = calculateAchDiscount(configuredTotalCents);
+  const formattedConfiguredTotal = formatPaymentCents(configuredTotalCents);
   const availability =
     paymentMethods.status === "ready" ? paymentMethods.availability : null;
   const noMethodsAvailable =
@@ -124,7 +124,7 @@ export default function PurchaseMethod({
               Configured total
             </p>
             <p className="mt-1 text-2xl font-black text-slate-950">
-              {achDisplay.formattedRegularCardTotal}
+              {formattedConfiguredTotal}
             </p>
           </div>
 
@@ -153,19 +153,11 @@ export default function PurchaseMethod({
           </p>
           <div className="mt-5 grid gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-                Save {achDisplay.formattedSavings}
-              </p>
-              <p className="mt-1 text-sm font-bold text-slate-700">
-                {achDisplay.discountRateLabel} ACH discount
-              </p>
-            </div>
-            <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
                 ACH total
               </p>
               <p className="mt-1 text-2xl font-black text-emerald-700">
-                {achDisplay.formattedDiscountedAchTotal}
+                {formattedConfiguredTotal}
               </p>
             </div>
             <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold leading-6 text-amber-950">

@@ -47,8 +47,8 @@ export function applyBonusOffer(snapshot: OrderPriceSnapshot, choice: BonusOffer
     return Object.freeze({ ...snapshot, bonusOffer: { choice: "gift" as const, gift: config.gift, ...(config.description ? { description: config.description } : {}) } });
   }
   if (choice !== "discount") throw new CheckoutRejectionError("INVALID_REQUEST", "Invalid checkout bonus choice.");
-  // Write the promotional selling price on the machine itself. Existing bank discount
-  // and tax calculations then run on net equipment, never on the support charge.
+  // Write the promotional selling price on the machine itself. Payment adjustments and
+  // taxes then run on net equipment, never on the support charge.
   const netMachine = machine.extendedAmountCents - amount;
   const chargeableItems = snapshot.chargeableItems.map(item => item === machine ? {
     ...item, unitAmountCents: netMachine, extendedAmountCents: netMachine,

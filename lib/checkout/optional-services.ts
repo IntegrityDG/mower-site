@@ -22,7 +22,7 @@ export function addOptionalServices(snapshot: OrderPriceSnapshot, request: Check
   }
   if (services.remoteSupport && !["card", "ach_debit"].includes(snapshot.paymentMethod)) throw new CheckoutRejectionError("INCOMPATIBLE_SELECTION", "Remote Support requires available card or ACH checkout with monthly payment authorization.");
   const amount = services.remoteSupport ? SUPPORT_MONTHLY_CENTS : 0;
-  // The equipment's existing bank discount remains unchanged. Support is $100
+  // Equipment pricing stays unchanged. Support is $100
   // in full, represented as its own service line in the combined order.
   return Object.freeze({ ...snapshot, optionalServices: services, subtotalCents: snapshot.subtotalCents + amount, totalCents: snapshot.totalCents + amount,
     chargeableItems: Object.freeze([...snapshot.chargeableItems, ...(amount ? [{ itemType: "fee" as const, sourceId: "ids-remote-support-v1", sku: "IDS-REMOTE-SUPPORT", name: "Remote Support — first month", description: SUPPORT_CHECKOUT_NOTICE, quantity: 1, unitAmountCents: amount, extendedAmountCents: amount, includedInPackagePrice: false, parentSourceId: null }] : [])]) });
