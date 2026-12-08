@@ -109,3 +109,23 @@ test("the bundle-only kit stays in both package cards but never appears as an op
   assert.ok(!catalogBrowseOptions([product]).some(({ option }) => option.slug === "lymow-one-plus-enhanced-discharge-kit"));
   assert.ok(catalogBrowseOptions([product]).some(({ option }) => option.slug === "other"));
 });
+
+test("Review and Pay puts available offers ahead of the order details and keeps the discount in the total", () => {
+  const product = fixture();
+  const render = (discountCents: number, giftAvailable: boolean, choice?: "discount" | "gift") =>
+    renderToStaticMarkup(<PurchaseSummary selectedProduct={product} buildSelection={selection} purchaseMethodLabel="Card" submissionKind="card" submitStatus="idle" submitError="" onSubmit={() => {}}
+      customerInformation={{ fullName: "Buyer", email: "buyer@example.com", phone: "", shippingAddress: "1 Main", shippingZip: "65201", shippingState: "MO", shippingRegion: "Boone", referrerName: "", referrerEmail: "" }}
+      checkoutBonus={{ choice, discountCents, giftAvailable, description: "IDS coat", onChange: () => {} }} />);
+  const html = render(12500, true, "discount");
+  assert.ok(html.indexOf("Review and Pay") < html.indexOf("Checkout Offers"));
+  assert.ok(html.indexOf("Checkout Offers") < html.indexOf("Optional Services"));
+  assert.ok(html.indexOf("Checkout Offers") < html.indexOf("Continue to Secure Payment"));
+  assert.match(html, /Free Bonus Offer/);
+  assert.match(html, /\$125 Off/);
+  assert.match(html, /-\$125\.00/);
+  assert.match(html, /\$2,274\.00/);
+  assert.equal((html.match(/checked=""/g) ?? []).length, 1);
+  assert.doesNotMatch(render(12500, false), /Free Bonus Offer/);
+  assert.doesNotMatch(render(0, false), /Checkout Offers/);
+  assert.doesNotMatch(render(0, true, "gift"), /\$125 Off/);
+});
