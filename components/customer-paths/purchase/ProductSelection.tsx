@@ -6,7 +6,8 @@ import Link from "next/link";
 import { priceLabel } from "@/lib/catalog/pricing";
 import BuilderPriceDisplay from "./BuilderPriceDisplay";
 import { productRequiresAvailabilityCheck } from "@/lib/catalog/sales-mode";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { focusCheckoutChoice } from "@/lib/checkout/selection-navigation";
 import type { CatalogProduct } from "@/lib/catalog/types";
 import { purchaseGroups, purchaseGroupForSelection, purchaseGroupHasLineup } from "@/lib/catalog/purchase-groups";
 
@@ -16,6 +17,18 @@ type Choice = { id: string; title: string; copy: string; product?: CatalogProduc
 export default function ProductSelection({ products, selectedProductId, onSelectProduct }: Props) {
   const groups = purchaseGroups(products);
   const [openedGroupId, setOpenedGroupId] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusGroupOnNavigation = useRef(false);
+  useEffect(() => {
+    if (!focusGroupOnNavigation.current) return;
+    focusGroupOnNavigation.current = false;
+    focusCheckoutChoice(heading.current);
+  }, [openedGroupId, selectedProductId]);
+  function openGroup(groupId: string | null) {
+    focusGroupOnNavigation.current = true;
+    setOpenedGroupId(groupId);
+    onSelectProduct("");
+  }
   // Derive the brand from selection too: direct links arrive asynchronously, and
   // returning from configuration remounts this step with the original product ID.
   const group = groups.find((item) => item.id === openedGroupId)
@@ -51,11 +64,12 @@ export default function ProductSelection({ products, selectedProductId, onSelect
 
   return <div>
     <p className="text-sm font-bold uppercase tracking-[0.25em] text-emerald-700">Make Your Selections</p>
-    {group && <button type="button" onClick={() => { setOpenedGroupId(null); onSelectProduct(""); }} className="mt-4 font-bold text-emerald-700 underline">Back to brands</button>}
-    <h3 className="mt-3 text-3xl font-black">{group ? `Choose your ${group.name} equipment` : "What would you like to purchase?"}</h3>
+    {group && <button type="button" onClick={() => openGroup(null)} className="mt-4 font-bold text-emerald-700 underline">Back to brands</button>}
+    <h3 ref={heading} className="mt-3 text-3xl font-black">{group ? `Choose your ${group.name} equipment` : "What would you like to purchase?"}</h3>
     <div className="mt-7 grid gap-5 lg:grid-cols-3">{paths.map((path, index) => {
       const selected = selectedProductId === path.id;
       const product = path.product;
+      const buildYarboDirectly = !group && path.groupId === "yarbo" && product?.slug === "yarbo" && product.isAvailable;
       const series = group?.id === "yarbo" && product ? yarboSeriesForProduct(product) : null;
       const firstInSeries = series && (index === 0 || yarboSeriesForProduct(paths[index - 1].product!) !== series);
       return <Fragment key={path.id}>{firstInSeries && <h4 className="mt-3 text-2xl font-black lg:col-span-3">{series}</h4>}<article className={`flex flex-col rounded-[2rem] border p-5 ${selected ? "border-emerald-700 bg-emerald-50 shadow-xl" : "border-slate-300 bg-white"}`}>
@@ -68,9 +82,10 @@ export default function ProductSelection({ products, selectedProductId, onSelect
           <p className="mt-3 text-sm text-slate-600">Contact IDS to confirm availability before purchasing this refurbished equipment.</p>
           <Link href="/contact" className="mt-5 rounded-2xl bg-slate-950 px-4 py-3 text-center font-black text-white">Check Availability</Link>
         </> : <button type="button" disabled={!path.available} onClick={() => {
-          if (path.groupId) { setOpenedGroupId(path.groupId); onSelectProduct(""); }
+          if (path.groupId && !buildYarboDirectly) openGroup(path.groupId);
           else onSelectProduct(path.id);
         }} className={`mt-5 rounded-2xl px-4 py-3 font-black text-white disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 ${selected ? "bg-emerald-700" : "bg-slate-950 hover:bg-emerald-700"}`}>{!path.available ? "Unavailable" : selected ? "Selected" : `Select ${path.title}`}</button>}
+        {buildYarboDirectly && <button type="button" onClick={() => openGroup("yarbo")} className="mt-3 min-h-11 text-sm font-bold text-emerald-800 underline">See all Yarbo equipment</button>}
       </article></Fragment>;
     })}</div>
   </div>;

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { advanceCheckoutStage, configurationFocusStops, focusCheckoutChoice, type ConfigurationDestination } from "@/lib/checkout/selection-navigation";
 import { isContiguousUsShippingState } from "@/lib/checkout/shipping-destination";
 import { nextPackageSaleBoundaryDelay, yarboPackageCard, yarboPackageForCore } from "@/lib/catalog/yarbo-sale-packages";
 
@@ -67,6 +68,7 @@ import ProductSelection from "./ProductSelection";
 import PurchaseMethod from "./PurchaseMethod";
 import PurchaseSummary from "./PurchaseSummary";
 import OptionalServices from "./OptionalServices";
+import MultiItemCheckoutHelp from "./MultiItemCheckoutHelp";
 import { EMPTY_OPTIONAL_SERVICES, type MachineServiceAvailability } from "@/lib/checkout/optional-services";
 
 type NationwidePurchaseFlowProps = {
@@ -261,6 +263,16 @@ export default function NationwidePurchaseFlow({
   const [catalogLoading, setCatalogLoading] = useState(!initialCatalog);
   const [catalogReloadKey, setCatalogReloadKey] = useState(0);
   const [stageIndex, setStageIndex] = useState(firstStageIndex);
+  const flowContent = useRef<HTMLDivElement>(null);
+  const focusStageOnNavigation = useRef(false);
+  const [choiceNavigation, setChoiceNavigation] = useState<{ stage: number; destination: ConfigurationDestination } | null>(null);
+
+  useEffect(() => {
+    if (!focusStageOnNavigation.current) return;
+    focusStageOnNavigation.current = false;
+    focusCheckoutChoice(flowContent.current?.querySelector<HTMLElement>("[data-checkout-content] h3, [data-checkout-content] h4"));
+  }, [stageIndex]);
+
   const [checkoutBonus, setCheckoutBonus] = useState<{ selectionKey: string; choice: BonusOfferChoice } | null>(null);
   const [optionalServices, setOptionalServices] = useState(EMPTY_OPTIONAL_SERVICES);
   const [serviceAvailability, setServiceAvailability] = useState<MachineServiceAvailability>(unavailableMachineServices);
@@ -560,6 +572,32 @@ export default function NationwidePurchaseFlow({
       locationComplete) ||
     activeStage.key === "summary";
 
+  useEffect(() => {
+    if (choiceNavigation?.stage !== stageIndex) return;
+    const destination = choiceNavigation.destination;
+    const root = flowContent.current;
+    setChoiceNavigation(null);
+    if (typeof destination === "object") {
+      const groups = Array.from(root?.querySelectorAll<HTMLElement>("[data-checkout-option-group]") ?? []);
+      const from = groups.findIndex((group) => group.dataset.checkoutOptionGroup === destination.afterGroup);
+      if (from !== -1 && groups[from + 1]) {
+        focusCheckoutChoice(groups[from + 1]);
+        return;
+      }
+    }
+    for (const stop of configurationFocusStops(destination)) {
+      const target = root?.querySelector<HTMLElement>(`[data-checkout-stop~="${stop}"]`);
+      if (!target || target.matches(":disabled")) continue;
+      if (stop === "continue" && buildComplete) {
+        focusStageOnNavigation.current = true;
+        setStageIndex((current) => advanceCheckoutStage(current, stageIndex, stages.length, false));
+      } else {
+        focusCheckoutChoice(target);
+      }
+      break;
+    }
+  }, [choiceNavigation, stageIndex, buildComplete]);
+
   function updateCustomerInformation(
     field: keyof CustomerInformationValues,
     value: string
@@ -582,12 +620,16 @@ export default function NationwidePurchaseFlow({
 
   function handleProductSelect(productId: string) {
     if (lymowConfiguration) return;
+    if (productId === selectedProductId && productId) {
+      if (productId === "accessories" || selectedProduct) advanceFrom("product");
+      return;
+    }
     setOptionalServices(EMPTY_OPTIONAL_SERVICES);
-    if (productId === selectedProductId) return;
 
     if (productId === "accessories") {
       setSelectedProductId(productId);
       setBuildSelection(emptyBuildSelection);
+      advanceFrom("product");
       setSubmitStatus("idle");
       setSubmitError("");
       return;
@@ -600,6 +642,7 @@ export default function NationwidePurchaseFlow({
     }
     setSelectedProductId(productId);
     setBuildSelection(initialBuildSelection(product));
+    advanceFrom("product");
     setSubmitStatus("idle");
     setSubmitError("");
   }
@@ -612,7 +655,9 @@ export default function NationwidePurchaseFlow({
     if (selectedProduct?.slug === "lymow-one-plus") {
       const next = selectLymowConfiguration(selectedProduct, buildSelection, variantId, "",
         lymowConfiguration ? lymowVariantPage(selectedProduct, lymowConfiguration)?.variant.id : undefined);
-      if (next) setBuildSelection(next);
+      if (next) {
+        setBuildSelection(next);
+      }
       return;
     }
     if (selectedProduct && isYarboProduct(selectedProduct)) {
@@ -659,7 +704,9 @@ export default function NationwidePurchaseFlow({
       const variant = lymowEnhancedPackageVariant(selectedProduct, selectedPackage);
       const next = variant ? selectLymowConfiguration(selectedProduct, buildSelection, variant.id, packageId,
         lymowConfiguration ? lymowVariantPage(selectedProduct, lymowConfiguration)?.variant.id : undefined) : null;
-      if (next) setBuildSelection(next);
+      if (next) {
+        setBuildSelection(next);
+      }
       return;
     }
 
@@ -773,19 +820,33 @@ export default function NationwidePurchaseFlow({
     if (method === "hearth-financing") setOptionalServices(current => ({ ...current, remoteSupport: false, acceptedSupportTerms: false }));
     submissionInProgress.current = false;
     setSelectedPurchaseMethod(method);
+    // The external Hearth link is not a control that advances checkout.
+    if (method !== "hearth-financing") advanceFrom("purchase");
     setSubmitStatus("idle");
     setSubmitError("");
   }
 
+  function navigateConfiguration(destination: ConfigurationDestination) {
+    if (activeStage.key === "configuration") setChoiceNavigation({ stage: stageIndex, destination });
+  }
+
+  function advanceFrom(from: StageKey) {
+    if (activeStage.key !== from || isSummaryStage) return;
+    focusStageOnNavigation.current = true;
+    setChoiceNavigation(null);
+    const skip = accessoryMode && stages[stageIndex + 1]?.key === "optionalServices";
+    setStageIndex((current) => advanceCheckoutStage(current, stageIndex, stages.length, skip));
+  }
+
   function goBack() {
+    if (stageIndex <= firstStageIndex) return;
+    focusStageOnNavigation.current = true;
+    setChoiceNavigation(null);
     setStageIndex((currentIndex) => Math.max(currentIndex - (accessoryMode && stages[currentIndex - 1]?.key === "optionalServices" ? 2 : 1), firstStageIndex));
   }
 
   function goForward() {
-    if (!currentStageComplete || isSummaryStage) return;
-    setStageIndex((currentIndex) =>
-      Math.min(currentIndex + (accessoryMode && stages[currentIndex + 1]?.key === "optionalServices" ? 2 : 1), stages.length - 1)
-    );
+    if (currentStageComplete) advanceFrom(activeStage.key);
   }
 
   async function submitRequest() {
@@ -1063,7 +1124,7 @@ export default function NationwidePurchaseFlow({
     }
 
     if (activeStage.key === "configuration" && accessoryMode) {
-      return <AccessoryPurchaseConfiguration choices={accessoryChoices} quantities={buildSelection.optionQuantities} onChange={handleOptionQuantityChange} />;
+      return <AccessoryPurchaseConfiguration choices={accessoryChoices} quantities={buildSelection.optionQuantities} onChange={handleOptionQuantityChange} onContinue={goForward} canContinue={buildComplete} />;
     }
 
     if (activeStage.key === "configuration" && selectedProduct) {
@@ -1076,6 +1137,9 @@ export default function NationwidePurchaseFlow({
           onChangeOptionQuantity={handleOptionQuantityChange}
           onSelectPurchaseMode={handleSelectPurchaseMode}
           onToggleBaseProduct={handleToggleBaseProduct}
+          onNavigateChoice={navigateConfiguration}
+          onContinue={goForward}
+          canContinue={buildComplete}
         />
       );
     }
@@ -1207,7 +1271,7 @@ export default function NationwidePurchaseFlow({
   }
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-slate-300 bg-white shadow-xl">
+    <div ref={flowContent} className="overflow-hidden rounded-[2rem] border border-slate-300 bg-white shadow-xl">
       <div className="border-b border-slate-200 bg-slate-50 p-5 md:p-7">
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-5">
           {purchaseProgressSteps.map((step, index) => {
@@ -1227,10 +1291,13 @@ export default function NationwidePurchaseFlow({
                 key={step.label}
                 type="button"
                 onClick={() => {
-                  if (targetStageIndex !== null) {
+                  if (targetStageIndex !== null && targetStageIndex !== stageIndex) {
+                    focusStageOnNavigation.current = true;
+                    setChoiceNavigation(null);
                     setStageIndex(targetStageIndex);
                   }
                 }}
+                aria-current={isActive ? "step" : undefined}
                 disabled={!isReachable}
                 className={`rounded-2xl border px-3 py-3 text-left text-sm font-bold transition ${
                   isActive
@@ -1250,7 +1317,7 @@ export default function NationwidePurchaseFlow({
         </div>
       </div>
 
-      <div className="p-6 md:p-10 lg:p-12">{renderStage()}</div>
+      <div data-checkout-content className="p-6 md:p-10 lg:p-12">{renderStage()}</div>
 
       <div className="border-t border-slate-200 bg-slate-50 p-5 md:p-7">
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1267,6 +1334,7 @@ export default function NationwidePurchaseFlow({
             <button
               type="button"
               onClick={goForward}
+              data-checkout-stop="continue"
               disabled={!currentStageComplete}
               className="rounded-2xl bg-emerald-600 px-6 py-4 text-center font-black text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
             >
@@ -1281,16 +1349,16 @@ export default function NationwidePurchaseFlow({
 
 type AccessoryChoice = { product: CatalogProduct; option: CatalogOption };
 
-function AccessoryPurchaseConfiguration(props: { choices: AccessoryChoice[]; quantities: Record<string, number>; onChange: (id: string, quantity: number) => void }) {
+function AccessoryPurchaseConfiguration(props: { choices: AccessoryChoice[]; quantities: Record<string, number>; onChange: (id: string, quantity: number) => void; onContinue?: () => void; canContinue?: boolean }) {
   const purchasable = props.choices.filter(({ option }) => option.accessoryTab !== "aftermarket" || option.showInBuilder === true);
   const aftermarket = props.choices.filter(({ option }) => option.accessoryTab === "aftermarket" && option.showInBuilder !== true);
   return <><AccessoryOnlyConfiguration {...props} choices={purchasable} />{aftermarket.length > 0 && <section className="mt-8"><h3 className="text-2xl font-black">Aftermarket Products</h3><p className="mt-2 text-slate-600">These products are sold by their manufacturers and cannot be added to IDS checkout.</p><div className="mt-5 grid gap-4 lg:grid-cols-2">{aftermarket.map(({ product, option }) => { const available = catalogOptionIsAvailable(product, option); return <article key={option.id} className="rounded-2xl border border-slate-300 p-5"><CatalogCardImage image={catalogCardImage(option, product)} /><p className="text-xs font-black uppercase text-emerald-700">{option.manufacturerName || "Aftermarket"}</p><h4 className="mt-2 text-lg font-black">{option.name}</h4>{!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}<p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>{available && option.accessoryActionUrl && <a href={option.accessoryActionUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">{option.accessoryActionLabel || "Go to Manufacturer's Site"}</a>}</article>; })}</div></section>}</>;
 }
 
-export function AccessoryOnlyConfiguration({ choices, quantities, onChange }: { choices: AccessoryChoice[]; quantities: Record<string, number>; onChange: (id: string, quantity: number) => void }) {
+export function AccessoryOnlyConfiguration({ choices, quantities, onChange, onContinue, canContinue }: { choices: AccessoryChoice[]; quantities: Record<string, number>; onChange: (id: string, quantity: number) => void; onContinue?: () => void; canContinue?: boolean }) {
   const [search, setSearch] = useState("");
   const visible = choices.filter(({ option, product }) => `${product.brand} ${option.name}`.toLowerCase().includes(search.toLowerCase()));
-  return <div><p className="text-sm font-bold uppercase tracking-[.25em] text-emerald-700">Accessories &amp; Parts</p><h3 className="mt-3 text-3xl font-black">Choose eligible accessories and quantities.</h3><p className="mt-4 leading-7 text-slate-600">Available catalog-priced Lymow and Yarbo items approved for IDS checkout can be selected. Unavailable items remain visible for reference. Aftermarket informational links and contact-only items are not checkout items.</p><label className="mt-6 block font-bold">Search accessories<input value={search} onChange={(event) => setSearch(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3" /></label><div className="mt-6 grid gap-4 lg:grid-cols-2">{visible.map(({ product, option }) => { const quantity = quantities[option.id] ?? 0; const available = catalogOptionIsAvailable(product, option); return <article key={option.id} className={`rounded-2xl border p-5 ${quantity ? "border-emerald-700 bg-emerald-50" : "border-slate-300"}`}><CatalogCardImage image={catalogCardImage(option, product)} /><p className="text-xs font-black uppercase text-emerald-700">{product.brand}</p><h4 className="mt-2 text-lg font-black">{option.name}</h4>{!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}<p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>{available && <p className="mt-3 font-black text-emerald-700">{option.currentPriceCents === null ? "Contact IDS" : formatCents(option.currentPriceCents)}</p>}<div className="mt-4 flex items-center gap-3"><button type="button" disabled={!available} aria-label={`Decrease ${option.name} quantity`} onClick={() => onChange(option.id, Math.max(0, quantity - 1))} className="h-10 w-10 rounded-xl border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40">−</button><span className="min-w-8 text-center font-black">{quantity}</span><button type="button" disabled={!available} aria-label={`Increase ${option.name} quantity`} onClick={() => onChange(option.id, quantity + 1)} className="h-10 w-10 rounded-xl border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40">+</button></div></article>; })}</div></div>;
+  return <div><p className="text-sm font-bold uppercase tracking-[.25em] text-emerald-700">Accessories &amp; Parts</p><h3 className="mt-3 text-3xl font-black">Choose eligible accessories and quantities.</h3><p className="mt-4 leading-7 text-slate-600">Available catalog-priced Lymow and Yarbo items approved for IDS checkout can be selected. Unavailable items remain visible for reference. Aftermarket informational links and contact-only items are not checkout items.</p><MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} /><label className="mt-6 block font-bold">Search accessories<input value={search} onChange={(event) => setSearch(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3" /></label><div className="mt-6 grid gap-4 lg:grid-cols-2">{visible.map(({ product, option }) => { const quantity = quantities[option.id] ?? 0; const available = catalogOptionIsAvailable(product, option); return <article key={option.id} className={`rounded-2xl border p-5 ${quantity ? "border-emerald-700 bg-emerald-50" : "border-slate-300"}`}><CatalogCardImage image={catalogCardImage(option, product)} /><p className="text-xs font-black uppercase text-emerald-700">{product.brand}</p><h4 className="mt-2 text-lg font-black">{option.name}</h4>{!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}<p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>{available && <p className="mt-3 font-black text-emerald-700">{option.currentPriceCents === null ? "Contact IDS" : formatCents(option.currentPriceCents)}</p>}<div className="mt-4 flex items-center gap-3"><button type="button" disabled={!available} aria-label={`Decrease ${option.name} quantity`} onClick={() => onChange(option.id, Math.max(0, quantity - 1))} className="h-10 w-10 rounded-xl border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40">−</button><span className="min-w-8 text-center font-black">{quantity}</span><button type="button" disabled={!available} aria-label={`Increase ${option.name} quantity`} onClick={() => onChange(option.id, quantity + 1)} className="h-10 w-10 rounded-xl border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40">+</button></div></article>; })}</div></div>;
 }
 
 export function AccessoryOnlyReview({ choices, quantities }: { choices: AccessoryChoice[]; quantities: Record<string, number> }) {
