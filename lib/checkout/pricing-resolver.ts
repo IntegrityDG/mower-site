@@ -7,6 +7,9 @@ import { CheckoutRejectionError, type CatalogSourceReference, type CheckoutReque
 import { resolvePaymentAdjustments } from "./payment-pricing";
 import { applyActivePriceSchedule, selectActivePriceSchedule } from "@/lib/catalog/active-price-schedule";
 import { readPricingProgramSettingsFailSafe } from "@/lib/pricing-program/server";
+import { applyBonusOffer } from "./bonus-offer";
+import { readCheckoutOfferSettingsFailSafe } from "./bonus-offer-settings-server";
+import { publicCheckoutOfferSettings } from "./bonus-offer-settings";
 import { addOptionalServices } from "./optional-services";
 import { readPublicServiceAvailability } from "@/lib/service/availability";
 
@@ -104,7 +107,17 @@ async function resolveEquipmentPricing(input: CheckoutRequest): Promise<OrderPri
 
 export async function resolveAuthoritativeOrderPricing(input: CheckoutRequest): Promise<OrderPriceSnapshot> {
   const availability = await readPublicServiceAvailability();
-  return addOptionalServices(await resolveEquipmentPricing(input), input, {
+  let equipment = await resolveEquipmentPricing(input);
+  if (input.bonusOffer) {
+    const settings = await readCheckoutOfferSettingsFailSafe();
+    if (settings.revision !== input.bonusOfferRevision) throw new CheckoutRejectionError("INCOMPATIBLE_SELECTION", "Checkout offers changed. Refresh the page and try again.");
+    equipment = applyBonusOffer(equipment, input.bonusOffer, {
+      enabled: input.bonusOffer === "discount" ? settings.discountEnabled : settings.giftEnabled,
+      gift: settings.giftEnabled ? settings.gift : null, discountCents: settings.discountCents,
+      description: publicCheckoutOfferSettings(settings).description,
+    });
+  }
+  return addOptionalServices(equipment, input, {
     install: { available: availability.professional_installation.available, message: availability.professional_installation.public_message },
     setup: { available: availability.professional_setup.available, message: availability.professional_setup.public_message },
     remoteSupport: { available: availability.new_remote_support_subscriptions.available, message: availability.new_remote_support_subscriptions.public_message },
