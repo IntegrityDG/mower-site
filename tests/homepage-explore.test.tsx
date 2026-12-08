@@ -39,7 +39,7 @@ type Wrapper = React.ComponentType<{ heroSnapshot: HomeHeroSnapshot; children: R
 function publicHome(snapshot: HomeHeroSnapshot, mobile = false) {
   const common = { react: React, "react/jsx-runtime": runtime, "next/link": Link };
   const hero = load<{ default: React.ComponentType }>("components/home/HomePromotionHero.tsx", {
-    ...common, "@/lib/promotions/home-hero": heroData, "./HomePromotionHero.module.css": { title: "slide-title" },
+    ...common, "@/lib/promotions/home-hero": heroData, "./HomePromotionHero.module.css": { title: "slide-title", slideLink: "slide-link" },
   }).default;
   const components: Record<string, unknown> = {
     ...common, "@/components/home/HomePromotionHero": hero, "@/lib/homepage-navigation": {},
@@ -74,12 +74,27 @@ for (const [label, snapshot] of [["evergreen", evergreen], ["scheduled promotion
       assert.match(explore, /ships robotic mowers to the contiguous 48 U\.S\. states\. Demos, installation, setup and hands-on service are regional only\./);
       assert.match(explore, /Remote Support is available nationwide to eligible customers\./);
       assert.doesNotMatch(explore, /Kansas|Pandag/);
-      assert.match(html, />Build Your System /);
-      if (label === "scheduled promotion") assert.match(html, /alt="Scheduled artwork"/);
+      const hero = html.match(/<section\b[^>]*aria-roledescription="carousel"[\s\S]*?<\/section>/)?.[0];
+      assert.ok(hero);
+      assert.doesNotMatch(hero, /Build Your System/);
+      assert.equal((hero.match(/<a\b/g) ?? []).length, 1);
+      if (label === "scheduled promotion") {
+        assert.match(hero, /alt="Scheduled artwork"/);
+        assert.match(hero, /class="slide-link"[^>]*href="\/equipment\/yarbo"[^>]*>See offer<\/a>/);
+      }
       else assert.match(html, /<p class="slide-title">Your lawn\. Your time back\.<\/p>/);
     });
   }
 }
+
+test("artwork without a configured link has no fallback button", async () => {
+  const snapshot = { ...active, slides: [{ ...active.slides[0], buttonLabel: null, buttonHref: null }] };
+  const html = await publicHome(snapshot);
+  const hero = html.match(/<section\b[^>]*aria-roledescription="carousel"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(hero);
+  assert.match(hero, /alt="Scheduled artwork"/);
+  assert.doesNotMatch(hero, /<button\b|<a\b/);
+});
 
 test("equipment shopping page gives a direct path to the acreage, terrain and drive comparisons", async () => {
   const { default: Page } = load<{ default: () => Promise<React.ReactNode> }>("app/equipment/page.tsx", {

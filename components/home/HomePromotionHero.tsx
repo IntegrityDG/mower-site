@@ -4,7 +4,7 @@ import Link from "next/link";
 import { eligibleHomeHeroSlides, type HomeHeroSnapshot } from "@/lib/promotions/home-hero";
 import styles from "./HomePromotionHero.module.css";
 
-export default function HomePromotionHero({ initialSnapshot, onBuild, serverObservedAt }: { initialSnapshot: HomeHeroSnapshot; onBuild: () => void; serverObservedAt?: number }) {
+export default function HomePromotionHero({ initialSnapshot, serverObservedAt }: { initialSnapshot: HomeHeroSnapshot; serverObservedAt?: number }) {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [now, setNow] = useState(() => Date.parse(initialSnapshot.serverTime));
   const clock = useRef({ time: Date.parse(initialSnapshot.serverTime), observed: 0 });
@@ -74,24 +74,21 @@ export default function HomePromotionHero({ initialSnapshot, onBuild, serverObse
       )}
     </div>
     {!slide.sale && <div className={styles.shade} />}
-    <div className={styles.content}>
-      {!slide.sale ? <div aria-live={rotating ? "off" : "polite"} aria-atomic="true">
+    {slides.length > 1 && <div className={styles.keyboardControls} role="group" aria-label="Keyboard slideshow controls">
+      {!reducedMotion && <button type="button" data-rotation-control className={styles.control} aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(value => !value)}>{paused ? "Play" : "Pause"}</button>}
+      <button type="button" className={styles.control} aria-label="Previous slide" onClick={() => choose(index - 1)}>Previous</button>
+      <button type="button" className={styles.control} aria-label="Next slide" onClick={() => choose(index + 1)}>Next</button>
+    </div>}
+    {(!slide.sale || slide.href) && <div className={styles.content}>
+      {!slide.sale && <div aria-live={rotating ? "off" : "polite"} aria-atomic="true">
         <p className={styles.eyebrow}>{slide.eyebrow}</p>
         <p className={styles.title}>{slide.title}</p>
         <p className={styles.description}>{slide.description}</p>
-      </div> : null}
-      {slide.sale && <p className="sr-only" aria-live={rotating ? "off" : "polite"}>Slide {index + 1} of {slides.length}: {slide.imageAlt}</p>}
-      <div className={styles.actions}>
-        <button type="button" className={styles.primary} onClick={onBuild}>Build Your System <span aria-hidden="true">&nbsp;↗</span></button>
-        {slide.href && <Link href={slide.href} className={styles.secondary}>{slide.linkLabel}</Link>}
-      </div>
-      {slides.length > 1 && <div className={styles.controls} aria-label="Slideshow controls">
-        <button type="button" className={styles.control} aria-label="Previous slide" onClick={() => choose(index - 1)}>←</button>
-        <button type="button" className={styles.control} aria-label="Next slide" onClick={() => choose(index + 1)}>→</button>
-        {!reducedMotion && <button type="button" data-rotation-control className={styles.control} aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(value => !value)}>{paused ? "▶" : "Ⅱ"}</button>}
-        {slides.map((item, i) => <button key={item.id} type="button" className={styles.control} aria-label={`Show slide ${i + 1}: ${item.eyebrow}`} aria-pressed={i === index} onClick={() => choose(i)}>{i + 1}</button>)}
-        <span className={styles.counter}>{String(index + 1).padStart(2,"0")} / {String(slides.length).padStart(2,"0")}</span>
       </div>}
-    </div>
+      {slide.href && <div className={styles.actions}>
+        <Link href={slide.href} className={styles.slideLink}>{slide.linkLabel}</Link>
+      </div>}
+    </div>}
+    {slide.sale && <p className="sr-only" aria-live={rotating ? "off" : "polite"}>Slide {index + 1} of {slides.length}: {slide.imageAlt}</p>}
   </section>;
 }

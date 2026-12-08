@@ -13,7 +13,7 @@ test("both layouts use the same visible navigation and scheduled hero", () => {
     assert.match(layout, /<HomepageNavigation activeView=\{view\} onSelect=\{selectView\}/);
     assert.doesNotMatch(layout, /HomeNavigation open=|menuOpen|<SalesTicker/);
     const home = layout.slice(layout.indexOf('view === "home"'), layout.indexOf('view !== "home"'));
-    assert.match(home, /<HomePromotionHero initialSnapshot=\{heroSnapshot\} serverObservedAt=\{heroObservedAt\} onBuild=\{\(\) => selectView\("build"\)\} \/>\{children\}<HomeSalesSpecial \/><HomePriceMatch \/><HomeBusinessSpotlight \/>/);
+    assert.match(home, /<HomePromotionHero initialSnapshot=\{heroSnapshot\} serverObservedAt=\{heroObservedAt\} \/>\{children\}<HomeSalesSpecial \/><HomePriceMatch \/><HomeBusinessSpotlight \/>/);
     assert.doesNotMatch(home, /EquipmentCatalog|NationwidePurchaseFlow|HomeFinancing|HomeReviews|IdsActionCarousel|HomepageContactSection/);
   }
 });

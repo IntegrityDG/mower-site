@@ -29,11 +29,16 @@ test("invalid or reversed dates cannot publish a creative", () => {
     assert.equal(eligibleHomeHeroSlides({ ...snapshot, slides: [{ ...snapshot.slides[0], ...patch }] }, Date.parse(start)).some(slide => slide.sale), false);
   }
 });
-test("hero controls, motion preferences, responsive artwork and existing boards remain integrated", () => {
+test("carousel hides navigation chrome while retaining keyboard controls and motion preferences", () => {
   const hero = readFileSync("components/home/HomePromotionHero.tsx", "utf8");
   const css = readFileSync("components/home/HomePromotionHero.module.css", "utf8");
   assert.match(hero, /prefers-reduced-motion: reduce/); assert.match(hero, /Pause slideshow/);
   assert.match(hero, /data-rotation-control/); assert.match(hero, /dwellSeconds \* 1000/);
+  assert.doesNotMatch(hero, /Build Your System|Show slide|styles\.counter/);
+  assert.match(css, /\.keyboardControls \{[^}]*clip-path:inset\(50%\)/);
+  assert.match(css, /\.keyboardControls:focus-within \{ clip-path:none/);
+  assert.match(css, /\.creative \.content \{ position:absolute/);
+  assert.match(css, /max-width:767px[^]*?\.creative \.content \{ position:static/);
   assert.match(hero, /visibilitychange/); assert.match(hero, /nextChangeAt/);
   assert.doesNotMatch(hero, /wheel|preventDefault|touchmove/);
   assert.match(css, /prefers-reduced-motion:reduce/);
