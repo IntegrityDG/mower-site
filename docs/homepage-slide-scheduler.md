@@ -21,6 +21,6 @@ In **Admin → Sales & Specials → Homepage Slideshow**, select a saved slide a
 
 Open **Archived**, select the slide, and choose **Restore as draft**. The original settings are retained, but the slide stays disabled. Review the dates, check **Enabled during scheduled dates** and save when you want it back.
 
-Apply `supabase/migrations/20261208183656_homepage_slide_archive.sql` before deploying the editor. It adds a nullable timestamp and a constraint; it does not rewrite existing slides. Do not remove the column as an application rollback, because it records which saved slides are archived.
+Apply `supabase/migrations/20261208183946_homepage_slide_archive.sql` before deploying the editor. It adds a nullable timestamp and a constraint; it does not rewrite existing slides. Do not remove the column as an application rollback, because it records which saved slides are archived.
 
 For one-off artwork, select an archived slide and choose **Permanently delete**, then confirm. This removes the slide record and makes the slide and its artwork inaccessible through the website, with no undo in Admin. Private storage objects are retained for the same operational reasons as superseded artwork; storage cleanup is separate.
