@@ -2,10 +2,10 @@ import "server-only";
 import { getSupabaseServiceClient } from "@/lib/supabase";
 import { slideIsActive, slideSchedule } from "./policy";
 import type { AdminHomepageSlide, HomepageSlideInput, PublicHomepageSlide, PublicHomepageSlideSnapshot } from "./types";
-export type SlideRow = { id: string; title: string; alt_text: string; button_label: string | null; button_href: string | null; start_date: string; end_date: string; starts_at: string; ends_at: string; enabled: boolean; sort_order: number; dwell_seconds: number; image_path: string | null; updated_at: string };
+export type SlideRow = { id: string; title: string; alt_text: string; button_label: string | null; button_href: string | null; start_date: string; end_date: string; starts_at: string; ends_at: string; enabled: boolean; sort_order: number; dwell_seconds: number; image_path: string | null; updated_at: string; archived_at: string | null };
 export const slideTable = () => getSupabaseServiceClient().from("homepage_slides");
 export function adminSlide(row: SlideRow): AdminHomepageSlide {
-  return { id: row.id, title: row.title, altText: row.alt_text, buttonLabel: row.button_label, buttonHref: row.button_href, startDate: row.start_date, endDate: row.end_date, startsAt: row.starts_at, endsAt: row.ends_at, enabled: row.enabled, sortOrder: row.sort_order, dwellSeconds: row.dwell_seconds, updatedAt: row.updated_at, imageUrl: row.image_path ? `/api/admin/homepage-slides/${row.id}/image?v=${encodeURIComponent(row.updated_at)}` : null };
+  return { id: row.id, title: row.title, altText: row.alt_text, buttonLabel: row.button_label, buttonHref: row.button_href, startDate: row.start_date, endDate: row.end_date, startsAt: row.starts_at, endsAt: row.ends_at, enabled: row.enabled, sortOrder: row.sort_order, dwellSeconds: row.dwell_seconds, updatedAt: row.updated_at, archivedAt: row.archived_at ?? null, imageUrl: row.image_path ? `/api/admin/homepage-slides/${row.id}/image?v=${encodeURIComponent(row.updated_at)}` : null };
 }
 export async function readPublicHomepageSlides(now = Date.now()): Promise<PublicHomepageSlideSnapshot> {
   const empty = { slides: [], serverTime: new Date(now).toISOString(), nextChangeAt: null };
@@ -33,8 +33,25 @@ export async function saveSlide(value: HomepageSlideInput, id?: string, expected
     const { data } = await slideTable().select("image_path").eq("id", id).maybeSingle();
     if (!data?.image_path) throw new Error("Upload an image before enabling this slide.");
   }
-  const query = id ? slideTable().update(row).eq("id", id).eq("updated_at", expectedUpdatedAt!) : slideTable().insert(row);
+  const query = id ? slideTable().update(row).eq("id", id).eq("updated_at", expectedUpdatedAt!).is("archived_at", null) : slideTable().insert(row);
   const { data, error } = await query.select("*").maybeSingle();
   if (error || !data) throw new Error("Slide changed or could not be saved. Reload and try again.");
   return adminSlide(data as SlideRow);
+}
+
+export async function setSlideArchived(id: string, expectedUpdatedAt: string, action: "archive" | "restore") {
+  // Both transitions disable the slide. Only lifecycle fields change.
+  const archiving = action === "archive";
+  const query = slideTable().update({ archived_at: archiving ? new Date().toISOString() : null, enabled: false })
+    .eq("id", id).eq("updated_at", expectedUpdatedAt);
+  const { data, error } = await (archiving ? query.is("archived_at", null) : query.not("archived_at", "is", null))
+    .select("*").maybeSingle();
+  if (error || !data) throw new Error("Slide changed or could not be moved. Reload and try again.");
+  return adminSlide(data as SlideRow);
+}
+
+export async function deleteArchivedSlide(id: string, expectedUpdatedAt: string) {
+  const { data, error } = await slideTable().delete().eq("id", id).eq("updated_at", expectedUpdatedAt)
+    .not("archived_at", "is", null).select("id").maybeSingle();
+  if (error || !data) throw new Error("Archived slide changed or could not be deleted. Reload and try again.");
 }

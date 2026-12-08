@@ -35,3 +35,27 @@ test("image processing decodes bytes, preserves aspect ratio and rejects disguis
  await assert.rejects(()=>normalizeHomepageSlideImage(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>')));
  await assert.rejects(()=>normalizeHomepageSlideImage(Buffer.alloc(10*1024*1024+1)));
 });
+
+test("archive overrides even an enabled slide with an in-window image", () => {
+ const row = { enabled: true, starts_at: "2026-12-08T06:01Z", ends_at: "2026-12-09T05:59Z", image_path: "image.webp" };
+ const now = Date.parse("2026-12-08T18:00Z");
+ assert.equal(slideIsActive(row, now), true);
+ assert.equal(slideIsActive({ ...row, archived_at: "2026-12-08T17:45Z" }, now), false);
+ assert.equal(slideIsActive({ ...row, archived_at: null, enabled: false }, now), false);
+});
+
+test("editor lists archived slides separately and confirms permanent deletion", () => {
+ const html = renderToStaticMarkup(<HomepageSlidesEditor/>);
+ assert.match(html, /Saved slides/); assert.match(html, /Archived/);
+ const editor = readFileSync(new URL("../components/admin/HomepageSlidesEditor.tsx", import.meta.url), "utf8");
+ assert.match(editor, /Restore as draft/); assert.match(editor, /window\.confirm/);
+ assert.match(editor, /if \(!editing\.id \|\| !editing\.updatedAt \|\| !editing\.archivedAt\) return/);
+});
+
+test("archive and restore change only lifecycle fields; deletion matches an archived version", () => {
+ const server = readFileSync(new URL("../lib/homepage-slides/server.ts", import.meta.url), "utf8");
+ const route = readFileSync(new URL("../app/api/admin/homepage-slides/[id]/route.ts", import.meta.url), "utf8");
+ assert.match(server, /\.update\(\{ archived_at: archiving \? new Date\(\)\.toISOString\(\) : null, enabled: false \}\)/);
+ assert.match(server, /\.delete\(\)\.eq\("id", id\)\.eq\("updated_at", expectedUpdatedAt\)\s*\.not\("archived_at", "is", null\)/);
+ assert.match(route, /export async function DELETE[^\n]*\n\s*if \(!\(await isReviewAdmin\(\)\)\)/);
+});

@@ -7,7 +7,7 @@ export type HomepageSlideInput = {
   startDate: string; endDate: string; sortOrder: number; dwellSeconds: number; enabled: boolean;
 };
 export type AdminHomepageSlide = HomepageSlideInput & {
-  id: string; imageUrl: string | null; startsAt: string; endsAt: string; updatedAt: string;
+  id: string; imageUrl: string | null; startsAt: string; endsAt: string; updatedAt: string; archivedAt: string | null;
 };
 
 export type PublicHomepageSlideSnapshot = { slides: PublicHomepageSlide[]; serverTime: string; nextChangeAt: string | null };

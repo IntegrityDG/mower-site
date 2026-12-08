@@ -9,7 +9,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
   if(!(await isReviewAdmin()))return Response.json({error:"Unauthorized"},{status:401});
   const{id}=await params; const body=await request.json().catch(()=>null);
   if(!isSlideId(id)||!body||!Number.isSafeInteger(body.size)||body.size<1||body.size>HOMEPAGE_SLIDE_MAX_BYTES||!Object.hasOwn(HOMEPAGE_SLIDE_TYPES,body.type??""))return Response.json({error:"Upload a JPEG, PNG, or WebP image, 10 MB or smaller."},{status:400});
-  const {data:row}=await slideTable().select("id").eq("id",id).maybeSingle();if(!row)return Response.json({error:"Slide not found."},{status:404});
+  const {data:row}=await slideTable().select("id").eq("id",id).is("archived_at",null).maybeSingle();if(!row)return Response.json({error:"Slide not found."},{status:404});
   const path=`uploads/${id}/${randomUUID()}.${HOMEPAGE_SLIDE_TYPES[body.type as keyof typeof HOMEPAGE_SLIDE_TYPES]}`;
   const{data,error}=await getSupabaseServiceClient().storage.from(HOMEPAGE_SLIDE_BUCKET).createSignedUploadUrl(path);
   if(error||!isValidSignedUploadToken(inspectSignedUploadToken(data?.token,data?.signedUrl)))return Response.json({error:"Upload authorization failed."},{status:503});
