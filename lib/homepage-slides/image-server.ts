@@ -6,7 +6,7 @@ import { HOMEPAGE_SLIDE_BUCKET, HOMEPAGE_SLIDE_MAX_BYTES, slideIsActive, validSl
 import { adminSlide, slideTable, type SlideRow } from "./server";
 export async function finalizeSlideImage(id: string, path: string, expectedUpdatedAt: string) {
   if (!validSlideUploadPath(id, path) || !expectedUpdatedAt) throw new Error("Invalid upload attachment.");
-  const { data: row } = await slideTable().select("*").eq("id", id).eq("updated_at", expectedUpdatedAt).maybeSingle();
+  const { data: row } = await slideTable().select("*").eq("id", id).eq("updated_at", expectedUpdatedAt).is("archived_at", null).maybeSingle();
   if (!row) throw new Error("Slide changed. Reload before attaching this image.");
   const storage = getSupabaseServiceClient().storage.from(HOMEPAGE_SLIDE_BUCKET);
   const { data, error } = await storage.download(path);
@@ -16,7 +16,7 @@ export async function finalizeSlideImage(id: string, path: string, expectedUpdat
   const finalPath = `slides/${id}/${randomUUID()}.webp`;
   const upload = await storage.upload(finalPath, normalized, { contentType: "image/webp", upsert: false });
   if (upload.error) throw new Error("Image could not be stored.");
-  const { data: updated, error: updateError } = await slideTable().update({ image_path: finalPath, updated_at: new Date().toISOString() }).eq("id", id).eq("updated_at", expectedUpdatedAt).select("*").maybeSingle();
+  const { data: updated, error: updateError } = await slideTable().update({ image_path: finalPath, updated_at: new Date().toISOString() }).eq("id", id).eq("updated_at", expectedUpdatedAt).is("archived_at", null).select("*").maybeSingle();
   if (updateError || !updated) { await storage.remove([finalPath]); throw new Error("Slide changed. Reload before attaching this image."); }
   await storage.remove([path]); // Prior attached images are retained, avoiding races with in-flight readers.
   return adminSlide(updated as SlideRow);

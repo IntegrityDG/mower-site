@@ -16,8 +16,8 @@ export function slideSchedule(startDate: string, endDate: string) {
   if (Date.parse(endsAt) <= Date.parse(startsAt)) throw new Error("Stop date cannot be before start date.");
   return { startsAt, endsAt };
 }
-export function slideIsActive(row: { enabled: boolean; image_path: string | null; starts_at: string; ends_at: string }, now = Date.now()) {
-  return row.enabled && Boolean(row.image_path) && Number.isFinite(Date.parse(row.starts_at)) && Number.isFinite(Date.parse(row.ends_at)) && isWithinPriceWindow({ startsAt: row.starts_at, endsAt: row.ends_at }, now);
+export function slideIsActive(row: { archived_at?: string | null; enabled: boolean; image_path: string | null; starts_at: string; ends_at: string }, now = Date.now()) {
+  return row.archived_at == null && row.enabled && Boolean(row.image_path) && Number.isFinite(Date.parse(row.starts_at)) && Number.isFinite(Date.parse(row.ends_at)) && isWithinPriceWindow({ startsAt: row.starts_at, endsAt: row.ends_at }, now);
 }
 export function validateSlideInput(body: unknown): HomepageSlideInput {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid slide details.");
