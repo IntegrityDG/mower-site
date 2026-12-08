@@ -28,7 +28,7 @@ type SubmitStatus = "idle" | "submitting" | "success" | "error";
 
 type PurchaseSummaryProps = {
   optionalServices?: MachineOptionalServices;
-  checkoutBonus?: { choice: BonusOfferChoice | undefined; discountCents: number; giftAvailable: boolean; description: string; onChange: (choice: BonusOfferChoice | undefined) => void };
+  checkoutBonus?: { choice: BonusOfferChoice | undefined; discountCents: number; giftAvailable: boolean; onChange: (choice: BonusOfferChoice | undefined) => void };
   selectedProduct: CatalogProduct;
   buildSelection: ProductBuildSelection;
   purchaseMethodLabel: string;
