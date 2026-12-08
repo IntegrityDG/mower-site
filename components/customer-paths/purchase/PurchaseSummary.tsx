@@ -101,6 +101,8 @@ export default function PurchaseSummary({
 
       <PreorderNotice core={selectedYarboCore(selectedProduct, buildSelection.variantId)} />
 
+      {checkoutBonus && <CheckoutBonusChoice {...checkoutBonus} disabled={submitStatus === "submitting"} />}
+
       {selectedProductIsYarbo ? (
         <YarboSummaryGrid
           selectedProduct={selectedProduct}
@@ -120,7 +122,6 @@ export default function PurchaseSummary({
       {!selectedProductIsYarbo && yarboOrderIncludesCore(selectedProduct, buildSelection) && <YarboCoreInclusions items={build.packageIncludedItems} />}
 
       <section className="mt-6 space-y-2 rounded-2xl border bg-white p-5"><h4 className="text-xl font-bold">Optional Services</h4><p>Install: {optionalServices.install ? "$0 at checkout — requested under separate terms" : "Not selected"}</p><p>Setup: {optionalServices.setup ? "$0 at checkout — requested under separate terms" : "Not selected"}</p><p>Remote Support: {optionalServices.remoteSupport ? "$100 at checkout; $100/month after the first paid month" : "Not selected"}</p>{optionalServices.remoteSupport && <p className="text-sm">Activates 10 days after payment confirmation.</p>}</section>
-      {checkoutBonus && <CheckoutBonusChoice {...checkoutBonus} disabled={submitStatus === "submitting"} />}
       <section className="mt-6 rounded-[2rem] bg-slate-950 p-6 text-white md:p-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="w-full">
