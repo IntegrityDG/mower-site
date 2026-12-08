@@ -12,9 +12,9 @@ test("shared navigation shows text labels without a hamburger or modal drawer", 
   assert.equal((html.match(/aria-expanded="false"/g) ?? []).length, 3);
   assert.equal((html.match(/hidden=""/g) ?? []).length, 3);
 });
-test("all brands appear in the machines group and PAC-MAN stays nested inside Yarbo", () => {
-  for (const path of ["/equipment/lymow-one-plus", "/equipment/yarbo", "/equipment/pandag-g1", "/equipment/accessories", "/equipment/yarbo-pac-man-snow-blower-gen-2", "/equipment/yarbo-pac-man-snow-blower-gen-2-mower-pro"]) assert.ok(html.includes(`href="${path}"`));
-  assert.match(source, /href="\/equipment\/yarbo"[\s\S]*ml-4[\s\S]*PAC-MAN Snow Blower/);
+test("active brands remain in the machines group and archived PAC-MAN bundles are not linked", () => {
+  for (const path of ["/equipment/lymow-one-plus", "/equipment/yarbo", "/equipment/pandag-g1", "/equipment/accessories"]) assert.ok(html.includes(`href="${path}"`));
+  assert.doesNotMatch(html, /yarbo-pac-man|PAC-MAN/);
   assert.doesNotMatch(source, /machines: "PAC-MAN"/);
 });
 test("original company logo stays unmodified at right with full company name beneath", () => {
