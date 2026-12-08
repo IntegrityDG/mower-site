@@ -44,6 +44,10 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     if (prepared.state === "resume") return Response.json({ state: "checkout", checkoutUrl: prepared.checkoutUrl, message: "Your server-authorized benefit checkout is ready." }, { headers: noStore });
     if (prepared.state === "prepare") {
       const originalSnapshot = prepared.snapshot as OrderPriceSnapshot;
+      if (originalSnapshot.bonusOffer) {
+        await releaseDemoPartyOrderReservations(token, orderReference);
+        throw new Error("machine_discount_non_stacking");
+      }
       const result = prepared.pricingApplied
         ? { state: "apply" as const, snapshot: originalSnapshot, benefitCents: Number(originalSnapshot.discountCents), machineOrderItemSourceId: null, machineUnitAmountCents: null }
         : applyDemoPartyBenefitToOrder({ snapshot: originalSnapshot, appointmentId: String(prepared.appointmentId), baseMachineDiscountCents: Number(prepared.baseReservedCents), regularMachineMsrpCents: prepared.regularMachineMsrpCents === null ? null : Number(prepared.regularMachineMsrpCents) });

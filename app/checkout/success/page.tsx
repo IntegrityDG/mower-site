@@ -310,6 +310,12 @@ export default async function Success({
 
             <div className="my-5 h-px bg-slate-200" />
 
+            {"bonus" in view && view.bonus && (
+              <div className="mb-2 flex items-center justify-between gap-4 text-sm">
+                <span className="font-semibold text-slate-600">{view.bonus.label}</span>
+                <span className="text-slate-950">{view.bonus.discountCents ? `-${money(view.bonus.discountCents)}` : money(0)}</span>
+              </div>
+            )}
             {view.taxCents !== undefined && (
               <div className="mb-2 flex items-center justify-between gap-4 text-sm">
                 <span className="font-semibold text-slate-600">Sales tax</span>

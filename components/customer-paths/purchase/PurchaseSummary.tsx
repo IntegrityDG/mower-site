@@ -18,7 +18,9 @@ import {
 } from "@/lib/catalog/yarbo";
 import type { CustomerInformationValues } from "@/lib/products/types";
 import type { CheckoutSubmissionKind } from "@/lib/checkout/handoff";
-import { calculateAchDiscount } from "@/lib/checkout/payment-methods";
+import CheckoutBonusChoice from "./CheckoutBonusChoice";
+import { BONUS_DISCOUNT_CENTS, BONUS_DISCOUNT_LABEL, type BonusOfferChoice } from "@/lib/checkout/bonus-offer";
+import { calculateAchDiscount, formatPaymentCents } from "@/lib/checkout/payment-methods";
 import type { MachineOptionalServices } from "@/lib/checkout/types";
 import { EMPTY_OPTIONAL_SERVICES } from "@/lib/checkout/optional-services";
 
@@ -26,6 +28,7 @@ type SubmitStatus = "idle" | "submitting" | "success" | "error";
 
 type PurchaseSummaryProps = {
   optionalServices?: MachineOptionalServices;
+  checkoutBonus?: { choice: BonusOfferChoice | undefined; giftAvailable: boolean; onChange: (choice: BonusOfferChoice | undefined) => void };
   selectedProduct: CatalogProduct;
   buildSelection: ProductBuildSelection;
   purchaseMethodLabel: string;
@@ -50,6 +53,7 @@ function optionLinePrice(
 
 export default function PurchaseSummary({
   optionalServices = EMPTY_OPTIONAL_SERVICES,
+  checkoutBonus,
   selectedProduct,
   buildSelection,
   purchaseMethodLabel,
@@ -65,7 +69,9 @@ export default function PurchaseSummary({
   const selectedProductIsYarbo = isYarboProduct(selectedProduct);
   const isQuote = submissionKind === "quote";
   const isAch = submissionKind === "ach_debit";
-  const achDisplay = calculateAchDiscount(configuredTotalCents);
+  const cashOffer = checkoutBonus?.choice === "discount" ? BONUS_DISCOUNT_CENTS : 0;
+  const netConfiguredTotal = configuredTotalCents - cashOffer;
+  const achDisplay = calculateAchDiscount(netConfiguredTotal);
   const supportCents = optionalServices.remoteSupport && !isQuote ? 10000 : 0;
   const heading = isQuote ? "Review and submit your equipment request." : "Review and Pay";
   const intro =
@@ -116,6 +122,7 @@ export default function PurchaseSummary({
       {!selectedProductIsYarbo && yarboOrderIncludesCore(selectedProduct, buildSelection) && <YarboCoreInclusions items={build.packageIncludedItems} />}
 
       <section className="mt-6 space-y-2 rounded-2xl border bg-white p-5"><h4 className="text-xl font-bold">Optional Services</h4><p>Install: {optionalServices.install ? "$0 at checkout — requested under separate terms" : "Not selected"}</p><p>Setup: {optionalServices.setup ? "$0 at checkout — requested under separate terms" : "Not selected"}</p><p>Remote Support: {optionalServices.remoteSupport ? "$100 at checkout; $100/month after the first paid month" : "Not selected"}</p>{optionalServices.remoteSupport && <p className="text-sm">Activates 10 days after payment confirmation. The equipment bank discount does not reduce the $100 subscription charge.</p>}</section>
+      {checkoutBonus && <CheckoutBonusChoice {...checkoutBonus} disabled={submitStatus === "submitting"} />}
       <section className="mt-6 rounded-[2rem] bg-slate-950 p-6 text-white md:p-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="w-full">
@@ -123,10 +130,11 @@ export default function PurchaseSummary({
               {isAch ? "ACH Estimate Before Tax" : "Configured Price Estimate"}
             </p>
 
+            {cashOffer > 0 && <div className="mt-3 flex max-w-xl justify-between gap-6 text-sm font-bold"><span>{BONUS_DISCOUNT_LABEL}</span><span>-{formatPaymentCents(cashOffer)}</span></div>}
             {isAch ? (
               <div className="mt-3 max-w-xl space-y-3">
                 <div className="flex items-center justify-between gap-6 text-sm font-semibold text-slate-300">
-                  <span>Configured price</span>
+                  <span>{cashOffer ? "Price after offer" : "Configured price"}</span>
                   <span>{achDisplay.formattedRegularCardTotal}</span>
                 </div>
 
@@ -140,13 +148,13 @@ export default function PurchaseSummary({
                     Discounted ACH subtotal
                   </p>
                   <p className="mt-1 text-4xl font-black text-emerald-400">
-                    {formatCents(achDisplay.discountedAchTotalCents + supportCents)}
+                    {cashOffer ? formatPaymentCents(achDisplay.discountedAchTotalCents + supportCents) : formatCents(achDisplay.discountedAchTotalCents + supportCents)}
                   </p>
                 </div>
               </div>
             ) : (
               <p className="mt-2 text-4xl font-black">
-                {formatCents(configuredTotalCents + supportCents)}
+                {cashOffer ? formatPaymentCents(netConfiguredTotal + supportCents) : formatCents(configuredTotalCents + supportCents)}
                 {hasUnpricedItems ? " + items requiring a quote" : ""}
               </p>
             )}

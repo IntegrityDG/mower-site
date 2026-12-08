@@ -31,6 +31,7 @@ import {
   checkoutEndpoint,
   checkoutSubmissionKind,
 } from "@/lib/checkout/handoff";
+import { BONUS_DISCOUNT_CENTS, qualifiesForBonusOffer, type BonusOfferChoice } from "@/lib/checkout/bonus-offer";
 import type { CheckoutRequest } from "@/lib/checkout/types";
 import type {
   CatalogProduct,
@@ -260,6 +261,7 @@ export default function NationwidePurchaseFlow({
   const [catalogLoading, setCatalogLoading] = useState(!initialCatalog);
   const [catalogReloadKey, setCatalogReloadKey] = useState(0);
   const [stageIndex, setStageIndex] = useState(firstStageIndex);
+  const [checkoutBonus, setCheckoutBonus] = useState<{ selectionKey: string; choice: BonusOfferChoice } | null>(null);
   const [optionalServices, setOptionalServices] = useState(EMPTY_OPTIONAL_SERVICES);
   const [serviceAvailability, setServiceAvailability] = useState<MachineServiceAvailability>(unavailableMachineServices);
   const checkoutOperation = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -474,6 +476,15 @@ export default function NationwidePurchaseFlow({
           configurationRequiresQuote
         )
       : "quote";
+
+  const bonusSelectionKey = JSON.stringify([selectedProduct?.id, buildSelection.variantId, buildSelection.packageId, buildSelection.includeBaseProduct, buildSelection.purchaseMode]);
+  const bonusBuild = selectedProduct && catalog?.checkoutBonus?.enabled && submissionKind !== "quote"
+    ? resolveBuildSelection(selectedProduct, buildSelection) : null;
+  const showCheckoutBonus = Boolean(selectedProduct && bonusBuild && bonusBuild.equipmentTotalCents > BONUS_DISCOUNT_CENTS &&
+    qualifiesForBonusOffer(selectedProduct.slug, selectedProduct.slug === "lymow-one-plus" || Boolean(bonusBuild.selectedPackage || bonusBuild.yarboCoreSelected)));
+  const giftAvailable = Boolean(catalog?.checkoutBonus?.giftAvailable);
+  const bonusChoice = showCheckoutBonus && checkoutBonus?.selectionKey === bonusSelectionKey &&
+    (checkoutBonus.choice === "discount" || giftAvailable) ? checkoutBonus.choice : undefined;
 
   useEffect(() => {
     if (!catalog || !selectedProductId) return;
@@ -836,6 +847,7 @@ export default function NationwidePurchaseFlow({
       const checkoutRequest: CheckoutRequest = {
         requestId: crypto.randomUUID(),
         optionalServices,
+        ...(bonusChoice ? { bonusOffer: bonusChoice } : {}),
         paymentMethod: submissionKind,
         selection: {
           productId: selectedProduct.id,
@@ -1125,6 +1137,10 @@ export default function NationwidePurchaseFlow({
       return (
         <PurchaseSummary
           optionalServices={optionalServices}
+          checkoutBonus={showCheckoutBonus ? {
+            choice: bonusChoice, giftAvailable,
+            onChange: choice => setCheckoutBonus(choice ? { selectionKey: bonusSelectionKey, choice } : null),
+          } : undefined}
           selectedProduct={selectedProduct}
           buildSelection={buildSelection}
           purchaseMethodLabel={

@@ -240,6 +240,7 @@ export type CatalogProduct = CatalogPrice & CatalogAvailability & {
 export type CatalogResponse = {
   products: CatalogProduct[];
   generatedAt: string;
+  checkoutBonus?: { enabled: boolean; giftAvailable: boolean };
 };
 
 export type ProductBuildSelection = {

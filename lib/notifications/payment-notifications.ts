@@ -1,5 +1,6 @@
 import "server-only";
 import { sendIdsNotification } from "@/lib/email";
+import { bonusGiftFulfillmentLabel, publicBonusOffer } from "@/lib/checkout/bonus-offer";
 import { getSupabaseServiceClient } from "@/lib/supabase";
 import type { OrderPriceSnapshot } from "@/lib/checkout/types";
 import { paymentNotificationEventKey } from "@/lib/notifications/notification-keys";
@@ -48,12 +49,16 @@ export function paymentNotificationMessage(type: PaymentNotificationType, contex
       ? ["Sales tax review: verify the refunded items and associated tax before recording a partial tax reversal."] : []),
   ] : [];
   const newOrderAddress = type === "paid" || type === "ach_processing" ? ["", ...shippingAddressLines(context.shippingAddress), ""] : [];
+  const bonus = publicBonusOffer(context.snapshot.bonusOffer);
+  const fulfillmentGift = bonusGiftFulfillmentLabel(context.snapshot.bonusOffer);
+  const bonusLines = bonus ? [bonus.discountCents ? `${bonus.label}: -${money(bonus.discountCents)}` :
+    `${bonus.label}: ${money(0)}`, ...(fulfillmentGift ? [`Bonus item: ${fulfillmentGift}`] : [])] : [];
   return { subject: titles[type], text: [
     ...status, `Order: ${context.publicReference}`, `Customer: ${context.customerName}`,
     `Email: ${context.customerEmail ?? "Not supplied"}`, `Phone: ${context.customerPhone ?? "Not supplied"}`,
     ...newOrderAddress, `Product: ${context.snapshot.product.name}`, `Payment method: ${context.paymentMethod}`,
     "Selected configuration/items:", ...itemLines(context.snapshot),
-    `Subtotal: ${money(context.subtotalCents)}`, `Discount: ${money(context.discountCents)}`,
+    `Subtotal: ${money(context.subtotalCents + (bonus?.discountCents ?? 0))}`, ...bonusLines, `Discount: ${money(context.discountCents)}`,
     `Tax: ${money(context.taxCents)}`, `Shipping: ${money(context.shippingCents)}`,
     `Final total: ${money(context.totalCents)}`, ...refund,
     ...(context.paidAt ? [`Paid at: ${context.paidAt}`] : []), ...referralLines(context),

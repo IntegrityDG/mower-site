@@ -1,3 +1,5 @@
+import type { BonusOfferChoice, SavedBonusOffer } from "./bonus-offer";
+
 export type CheckoutPaymentMethod = "card" | "ach_debit" | "wire_transfer";
 export type CheckoutPurchaseMode = "standard" | "complete-system" | "individual-equipment" | "accessories";
 export type OrderStatus = "draft" | "checkout_pending" | "payment_processing" | "confirmed" | "canceled";
@@ -47,6 +49,7 @@ export type StructuredShippingAddress = {
 
 export type CheckoutRequest = {
   requestId: string;
+  bonusOffer?: BonusOfferChoice;
   paymentMethod: CheckoutPaymentMethod;
   selection: {
     productId: string; variantId: string | null; purchaseMode: CheckoutPurchaseMode;
@@ -73,6 +76,7 @@ export type OrderPriceItem = {
 };
 
 export type OrderPriceSnapshot = {
+  bonusOffer?: SavedBonusOffer;
   preorder?: { coreName: string; startsAt: string | null; endsAt: string | null; notice: string };
   optionalServices?: MachineOptionalServices;
   taxQuote?: { sandbox: boolean; calculationId: string };

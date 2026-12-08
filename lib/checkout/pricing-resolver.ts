@@ -7,6 +7,7 @@ import { CheckoutRejectionError, type CatalogSourceReference, type CheckoutReque
 import { resolvePaymentAdjustments } from "./payment-pricing";
 import { applyActivePriceSchedule, selectActivePriceSchedule } from "@/lib/catalog/active-price-schedule";
 import { readPricingProgramSettingsFailSafe } from "@/lib/pricing-program/server";
+import { applyBonusOffer, resolveBonusOfferConfig } from "./bonus-offer";
 import { addOptionalServices } from "./optional-services";
 import { readPublicServiceAvailability } from "@/lib/service/availability";
 
@@ -104,7 +105,8 @@ async function resolveEquipmentPricing(input: CheckoutRequest): Promise<OrderPri
 
 export async function resolveAuthoritativeOrderPricing(input: CheckoutRequest): Promise<OrderPriceSnapshot> {
   const availability = await readPublicServiceAvailability();
-  return addOptionalServices(await resolveEquipmentPricing(input), input, {
+  const equipment = applyBonusOffer(await resolveEquipmentPricing(input), input.bonusOffer, resolveBonusOfferConfig(process.env));
+  return addOptionalServices(equipment, input, {
     install: { available: availability.professional_installation.available, message: availability.professional_installation.public_message },
     setup: { available: availability.professional_setup.available, message: availability.professional_setup.public_message },
     remoteSupport: { available: availability.new_remote_support_subscriptions.available, message: availability.new_remote_support_subscriptions.public_message },

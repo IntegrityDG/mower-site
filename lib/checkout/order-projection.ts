@@ -1,8 +1,11 @@
+import { publicBonusOffer } from "./bonus-offer";
 import type { CheckoutRecord } from "./order-repository";
 
 /** Explicit public allowlist; preorder identity comes from the immutable order, never today's catalog. */
 export function safeProjection(record: CheckoutRecord) {
+  const bonus = publicBonusOffer(record.snapshot.bonusOffer);
   return {
+    ...(bonus ? { bonus } : {}),
     preorderNotice: record.snapshot.preorder?.notice ?? null,
     publicReference: record.publicReference,
     attemptStatus: record.attemptStatus,
