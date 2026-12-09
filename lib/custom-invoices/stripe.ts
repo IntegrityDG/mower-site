@@ -4,6 +4,7 @@ import { readPaymentMethodSettings } from "@/lib/payment-method-settings/server"
 import { getStripeMode } from "@/lib/stripe/config";
 import { getStripeServerClient } from "@/lib/stripe/server";
 import { applyStripeRefund, cancelPaymentRequests, readInvoice, readPaymentRequestByStripeInvoiceId, reservePaymentRequest, linkPaymentRequest } from "./repository";
+import { notifyCustomInvoicePaid } from "./paid-email";
 import { allowedCustomInvoiceMethods, selectCustomInvoiceMethods, type OnlinePaymentMethod } from "./payment-policy";
 
 export type CustomInvoiceStripe = Pick<Stripe, "customers" | "invoices" | "invoiceItems" | "invoicePayments">;
@@ -100,6 +101,10 @@ export async function handleCustomInvoiceStripeWebhook(event: Stripe.Event, expe
   const resolvedPaymentIntentId = event.type === "invoice.paid" ? await paidInvoicePaymentIntent(invoice, stripe, Number(request.amount_cents)) : null;
   if (event.type === "invoice.paid" && !resolvedPaymentIntentId) throw new Error("Custom invoice payment evidence is incomplete.");
   await import("./repository").then(({ applyStripeInvoiceEvent }) => applyStripeInvoiceEvent({ eventId: event.id, eventType: event.type, stripeInvoiceId: invoice.id, paymentIntentId: resolvedPaymentIntentId, amountPaid: invoice.amount_paid, currency: invoice.currency, livemode: invoice.livemode, expectedLivemode }));
+  if (event.type === "invoice.paid" && invoice.livemode && expectedLivemode) {
+    await notifyCustomInvoicePaid({ eventId: event.id, eventCreated: event.created, requestId: String(request.id),
+      livemode: invoice.livemode, expectedLivemode });
+  }
   return true;
 }
 
