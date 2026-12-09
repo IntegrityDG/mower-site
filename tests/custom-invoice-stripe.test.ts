@@ -25,6 +25,7 @@ function harness() {
     invoicePayments:{list:async()=>({data:[{status:"paid",amount_paid:150000,payment:{payment_intent:"pi_from_invoice_payment"}}]})},
   };
   const api = loadInstallationModule<any>("lib/custom-invoices/stripe.ts",{
+    "./paid-email":{notifyCustomInvoicePaid:async(value:unknown)=>{calls.push({name:"notify",value});}},
     "@/lib/payment-method-settings/server":{readPaymentMethodSettings:async()=>({card:true,ach_debit:true,hearth_financing:true})},
     "@/lib/stripe/config":{getStripeMode:()=>"test"},"@/lib/stripe/server":{getStripeServerClient:()=>provider},"./repository":repository,"./payment-policy":{...paymentPolicy,allowedCustomInvoiceMethods:(settings:any)=>paymentPolicy.allowedCustomInvoiceMethods(settings,{ACH_CHECKOUT_ENABLED:"true"})},
   },{ACH_CHECKOUT_ENABLED:"true"});
@@ -77,4 +78,29 @@ test("invalid PaymentIntent identifiers are rejected as incomplete evidence",asy
   const h=harness();h.provider.invoicePayments.list=async()=>({data:[{status:"paid",amount_paid:150000,payment:{payment_intent:"not-a-payment-intent"}}]}) as any;
   const event={id:"evt_invalid_pi",type:"invoice.paid",data:{object:{id:"in_test",metadata:{custom_invoice_id:h.request.invoice_id,payment_request_id:h.request.id},amount_paid:150000,currency:"usd",livemode:false}}};
   await assert.rejects(h.api.handleCustomInvoiceStripeWebhook(event,false,h.provider),/evidence is incomplete/);assert.ok(!h.calls.some(call=>call.name==="apply"));
+});
+
+test("live custom-invoice payment starts email delivery only after reconciliation", async () => {
+  const h = harness();
+  const event = {id:"evt_live",created:1800000000,type:"invoice.paid",data:{object:{
+    id:"in_test",metadata:{custom_invoice_id:h.request.invoice_id,payment_request_id:h.request.id},
+    amount_paid:150000,currency:"usd",livemode:true,
+  }}};
+  assert.equal(await h.api.handleCustomInvoiceStripeWebhook(event,true,h.provider),true);
+  assert.deepEqual(h.calls.map(call=>call.name),["apply","notify"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.calls[1].value)),{
+    eventId:"evt_live",eventCreated:1800000000,requestId:h.request.id,livemode:true,expectedLivemode:true,
+  });
+});
+
+test("failed or sandbox custom-invoice payments do not start email delivery", async () => {
+  for (const [type,livemode] of [["invoice.payment_failed",true],["invoice.paid",false]] as const) {
+    const h = harness();
+    const event = {id:"evt_no_email",created:1800000000,type,data:{object:{
+      id:"in_test",metadata:{custom_invoice_id:h.request.invoice_id,payment_request_id:h.request.id},
+      amount_paid:150000,currency:"usd",livemode,
+    }}};
+    assert.equal(await h.api.handleCustomInvoiceStripeWebhook(event,livemode,h.provider),true);
+    assert.deepEqual(h.calls.map(call=>call.name),["apply"]);
+  }
 });
