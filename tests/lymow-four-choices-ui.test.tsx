@@ -138,7 +138,7 @@ test("new ordinary packages and accessories inherit the builder row without per-
   });
   product.ungroupedOptions.push({
     ...product.ungroupedOptions[1], id: "future-accessory", slug: "future-accessory", name: "Future Yard Accessory",
-    imageUrl: "/future-accessory.jpg",
+    accessoryImageUrl: "/future-accessory.jpg",
   });
   const html = renderToStaticMarkup(<ProductConfiguration product={product} selection={selection} {...callbacks} />);
   assert.equal((html.match(/data-testid="builder-catalog-row"/g) ?? []).length, 7);
