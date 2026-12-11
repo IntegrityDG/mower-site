@@ -220,7 +220,13 @@ function OptionalAccessories({
                     <CatalogCardImage image={image} thumbnail />
                     <div className="min-w-0">
                       <h4 className="break-words font-black text-slate-950">{option.name}</h4>
-                      {option.description && <p className="mt-0.5 text-sm leading-snug text-slate-600">{option.description}</p>}
+                      {option.description && <>
+                        <p className="mt-0.5 hidden text-sm leading-snug text-slate-600 md:block">{option.description}</p>
+                        <details className="mt-1 text-sm text-slate-600 md:hidden">
+                          <summary className="w-fit cursor-pointer font-semibold">Details</summary>
+                          <p className="mt-1 leading-snug">{option.description}</p>
+                        </details>
+                      </>}
                       {!option.isAvailable && showPriceRow && <p className="mt-1 text-xs font-black text-amber-800">Unavailable</p>}
                     </div>
                   </div>
