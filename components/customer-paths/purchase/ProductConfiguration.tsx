@@ -661,7 +661,7 @@ function StandardProductConfiguration({
 
       {isYarboPacManCoreSystem(product) && <YarboCoreInclusions />}
 
-      {product.slug === "lymow-one-plus" && <LymowConfigurationChoices product={product} selection={selection} onSelectVariant={(id) => { onSelectVariant(id); onNavigateChoice?.("standard-packages"); }} onSelectPackage={(id) => { onSelectPackage(id); onNavigateChoice?.("equipment-extras"); }} />}
+      {product.slug === "lymow-one-plus" && <LymowConfigurationChoices product={product} selection={selection} onSelectVariant={onSelectVariant} onSelectPackage={onSelectPackage} />}
 
       {product.slug !== "lymow-one-plus" && product.variants.length > 0 && !selectedPackage?.adminManaged && (
         <section className="mt-8 rounded-[2rem] border border-slate-300 bg-slate-50 p-5 md:p-7">

@@ -10,14 +10,15 @@ export function matchingBuilderSaleLabel(item: CatalogPrice, family: readonly Ca
 }
 
 /** Presentation only: never derives a selling price or changes order identity. */
-export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, saleLabel, layout = "stack", hideMissingMsrp = false, className = "", priceClassName = "text-xl font-black text-emerald-700" }: {
-  item: CatalogPrice; hideMissingMsrp?: boolean; fallbackMsrp?: number | null; offerName?: string; saleLabel?: string;
+export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, saleLabel, layout = "stack", hideMissingMsrp = false, exactCents = false, className = "", priceClassName = "text-xl font-black text-emerald-700" }: {
+  item: CatalogPrice; hideMissingMsrp?: boolean; exactCents?: boolean; fallbackMsrp?: number | null; offerName?: string; saleLabel?: string;
   className?: string; priceClassName?: string; layout?: "stack" | "row" | "row-notes";
 }) {
   if (item.contactForPricing || !item.showPublicPrice || item.currentPriceCents === null) {
     return layout === "row-notes" ? null : <p className={className}>{priceLabel(item)}</p>;
   }
   const msrp = item.displayMsrpPriceCents ?? fallbackMsrp;
+  const display = (cents: number) => exactCents ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100) : formatCents(cents);
   const sale = item.saleIsActive;
   const titleSale = offerName?.match(/Early Black Friday|Black Friday Encore|Encore Black Friday|Black Friday/i)?.[0];
   const saleName = item.promotionLabel?.trim() || item.scheduledSaleLabel?.trim() || saleLabel || titleSale;
@@ -43,17 +44,17 @@ export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, sal
       <div className={`grid min-w-0 items-start gap-2 ${hideMissingMsrp && msrp == null ? "grid-cols-1" : "grid-cols-2"}`}>
         {(!hideMissingMsrp || msrp != null) && <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-600">MSRP</p>
-          <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-600">{msrp == null ? "—" : formatCents(msrp)}</p>
+          <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-600">{msrp == null ? "—" : display(msrp)}</p>
         </div>}
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">{sale ? label : label === "Current Price" ? label : "IDS Price"}</p>
-          <p className="mt-0.5 text-base font-black tabular-nums text-slate-950">{formatCents(item.currentPriceCents)}</p>
+          <p className="mt-0.5 text-base font-black tabular-nums text-slate-950">{display(item.currentPriceCents)}</p>
         </div>
       </div>
     ) : <>
       {msrp != null && <><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Manufacturer MSRP</p><p className="text-sm font-bold text-slate-500 line-through">{formatCents(msrp)}</p></>}
       <p className="mt-2 text-xs font-bold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={priceClassName}>{formatCents(item.currentPriceCents)}</p>
+      <p className={priceClassName}>{display(item.currentPriceCents)}</p>
     </>}
     {layout === "stack" && notes}
 
