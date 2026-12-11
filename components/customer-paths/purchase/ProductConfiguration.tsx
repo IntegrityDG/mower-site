@@ -168,10 +168,76 @@ export default function ProductConfiguration({
   );
 }
 
-function OptionalAccessories({product,selection,onChangeOptionQuantity,onContinue,canContinue}:Pick<ProductConfigurationProps,"product"|"selection"|"onChangeOptionQuantity"|"onContinue"|"canContinue">){
-  const [open,setOpen]=useState(false);const[search,setSearch]=useState("");const availableAccessories=builderAccessoryOptions(product);const accessories=availableAccessories.filter(o=>o.name.toLowerCase().includes(search.toLowerCase()));
-  if(!availableAccessories.length)return null;
-  return <section className="mt-8 rounded-[2rem] border border-emerald-200 bg-emerald-50/40 p-5 md:p-7"><button type="button" data-checkout-stop="yarbo-accessories" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex w-full items-center justify-between text-left"><span><span className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Optional Accessories &amp; Parts</span><span className="mt-2 block text-2xl font-black">Add Optional Accessories &amp; Parts</span></span><span className="text-2xl">{open?'−':'+'}</span></button>{open&&<div className="mt-6"><MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} /><label className="mt-4 block font-bold">Search accessories<input value={search} onChange={e=>setSearch(e.target.value)} className="mt-2 w-full rounded-xl border bg-white p-3"/></label><div className="mt-5 grid gap-4 lg:grid-cols-2">{accessories.map(option=>{const q=quantityForOption(selection,option);return <article key={option.id} className="rounded-2xl border bg-white p-4"><CatalogCardImage image={catalogCardImage(option, product)} /><h4 className="font-black">{option.name}</h4><p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p><OptionPrice product={product} option={option}/><div className="mt-3 flex items-center gap-3"><button type="button" disabled={!option.isAvailable} aria-label={`Decrease ${option.name} quantity`} onClick={()=>onChangeOptionQuantity(option.id,clampQuantity(option,q-1))} className="h-9 w-9 rounded-lg border font-black disabled:cursor-not-allowed disabled:opacity-40">−</button><span className="min-w-6 text-center font-black">{q}</span><button type="button" disabled={!option.isAvailable} aria-label={`Increase ${option.name} quantity`} onClick={()=>onChangeOptionQuantity(option.id,clampQuantity(option,q+1))} className="h-9 w-9 rounded-lg border font-black disabled:cursor-not-allowed disabled:opacity-40">+</button></div></article>})}</div></div>}</section>
+function OptionalAccessories({
+  product, selection, onChangeOptionQuantity, onContinue, canContinue,
+}: Pick<ProductConfigurationProps, "product" | "selection" | "onChangeOptionQuantity" | "onContinue" | "canContinue">) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const availableAccessories = builderAccessoryOptions(product);
+  const accessories = availableAccessories.filter(option => option.name.toLowerCase().includes(search.toLowerCase()));
+  const compact = isYarboProduct(product);
+  if (!availableAccessories.length) return null;
+
+  return (
+    <section className="mt-8 rounded-[2rem] border border-emerald-200 bg-emerald-50/40 p-5 md:p-7">
+      <button type="button" data-checkout-stop="yarbo-accessories" aria-expanded={open} onClick={() => setOpen(value => !value)} className="flex w-full items-center justify-between text-left">
+        <span>
+          <span className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Optional Accessories &amp; Parts</span>
+          <span className="mt-2 block text-2xl font-black">Add Optional Accessories &amp; Parts</span>
+        </span>
+        <span aria-hidden="true" className="text-2xl">{open ? "−" : "+"}</span>
+      </button>
+      {open && <div className="mt-6">
+        <MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} />
+        <label className="mt-4 block font-bold">Search accessories
+          <input value={search} onChange={event => setSearch(event.target.value)} className="mt-2 w-full rounded-xl border bg-white p-3" />
+        </label>
+        <div className={compact ? "mt-5 grid gap-2.5" : "mt-5 grid gap-4 lg:grid-cols-2"}>
+          {accessories.map(option => {
+            const quantity = quantityForOption(selection, option);
+            const controls = (
+              <div className={compact ? "flex shrink-0 items-center gap-1" : "mt-3 flex items-center gap-3"}>
+                <button type="button" disabled={!option.isAvailable || (compact && clampQuantity(option, quantity - 1) === quantity)} aria-label={`Decrease ${option.name} quantity`} onClick={() => onChangeOptionQuantity(option.id, clampQuantity(option, quantity - 1))} className={`${compact ? "h-11 w-11 sm:h-10 sm:w-10" : "h-9 w-9"} rounded-lg border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40`}>−</button>
+                <span className="min-w-5 text-center font-black tabular-nums" aria-live="polite">{quantity}</span>
+                <button type="button" disabled={!option.isAvailable || (compact && clampQuantity(option, quantity + 1) === quantity)} aria-label={`Increase ${option.name} quantity`} onClick={() => onChangeOptionQuantity(option.id, clampQuantity(option, quantity + 1))} className={`${compact ? "h-11 w-11 sm:h-10 sm:w-10" : "h-9 w-9"} rounded-lg border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40`}>+</button>
+              </div>
+            );
+            if (!compact) return (
+              <article key={option.id} className="rounded-2xl border bg-white p-4">
+                <CatalogCardImage image={catalogCardImage(option, product)} />
+                <h4 className="font-black">{option.name}</h4>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>
+                <OptionPrice product={product} option={option} />
+                {controls}
+              </article>
+            );
+            const image = catalogCardImage({ ...option, publicPromotion: null }, { slug: product.slug });
+            const showPriceRow = !option.isIncluded && product.salesMode !== "quote_only";
+            return (
+              <article key={option.id} className={`rounded-xl border p-3 sm:px-4 ${quantity > 0 ? "border-emerald-500 bg-emerald-50/50" : "border-slate-200 bg-white"}`}>
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)_auto] md:gap-x-5">
+                  <div className="col-span-2 flex min-w-0 items-start gap-3 md:col-span-1 md:items-center">
+                    <CatalogCardImage image={image} thumbnail />
+                    <div className="min-w-0">
+                      <h4 className="break-words font-black text-slate-950">{option.name}</h4>
+                      {option.description && <p className="mt-0.5 text-sm leading-snug text-slate-600">{option.description}</p>}
+                      {!option.isAvailable && showPriceRow && <p className="mt-1 text-xs font-black text-amber-800">Unavailable</p>}
+                    </div>
+                  </div>
+                  {showPriceRow
+                    ? <BuilderPriceDisplay item={option} offerName={option.name} layout="row" hideMissingMsrp />
+                    : <OptionPrice product={product} option={option} />}
+                  {controls}
+                </div>
+                {showPriceRow && <BuilderPriceDisplay item={option} offerName={option.name} layout="row-notes" className="mt-2 border-t border-slate-200 pt-2" />}
+              </article>
+            );
+          })}
+        </div>
+        {compact && !accessories.length && <p className="text-sm text-slate-600">No accessories match your search.</p>}
+      </div>}
+    </section>
+  );
 }
 
 function YarboConfiguration({

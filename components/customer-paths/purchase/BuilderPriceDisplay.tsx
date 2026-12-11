@@ -10,8 +10,8 @@ export function matchingBuilderSaleLabel(item: CatalogPrice, family: readonly Ca
 }
 
 /** Presentation only: never derives a selling price or changes order identity. */
-export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, saleLabel, layout = "stack", className = "", priceClassName = "text-xl font-black text-emerald-700" }: {
-  item: CatalogPrice; fallbackMsrp?: number | null; offerName?: string; saleLabel?: string;
+export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, saleLabel, layout = "stack", hideMissingMsrp = false, className = "", priceClassName = "text-xl font-black text-emerald-700" }: {
+  item: CatalogPrice; hideMissingMsrp?: boolean; fallbackMsrp?: number | null; offerName?: string; saleLabel?: string;
   className?: string; priceClassName?: string; layout?: "stack" | "row" | "row-notes";
 }) {
   if (item.contactForPricing || !item.showPublicPrice || item.currentPriceCents === null) {
@@ -40,11 +40,11 @@ export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, sal
   if (layout === "row-notes") return (sale && validEnd || promotion?.message || promotion?.imageUrl) ? <div className={className} data-testid="builder-price-notes">{notes}</div> : null;
   return <div className={className} data-testid="builder-price">
     {layout === "row" ? (
-      <div className="grid min-w-0 grid-cols-2 items-start gap-2">
-        <div className="min-w-0">
+      <div className={`grid min-w-0 items-start gap-2 ${hideMissingMsrp && msrp == null ? "grid-cols-1" : "grid-cols-2"}`}>
+        {(!hideMissingMsrp || msrp != null) && <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-600">MSRP</p>
           <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-600">{msrp == null ? "—" : formatCents(msrp)}</p>
-        </div>
+        </div>}
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">{sale ? label : label === "Current Price" ? label : "IDS Price"}</p>
           <p className="mt-0.5 text-base font-black tabular-nums text-slate-950">{formatCents(item.currentPriceCents)}</p>
