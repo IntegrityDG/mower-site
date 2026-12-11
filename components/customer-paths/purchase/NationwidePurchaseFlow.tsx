@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { advanceCheckoutStage, configurationFocusStops, focusCheckoutChoice, type ConfigurationDestination } from "@/lib/checkout/selection-navigation";
 import { isContiguousUsShippingState } from "@/lib/checkout/shipping-destination";
 import { nextPackageSaleBoundaryDelay, yarboPackageCard, yarboPackageForCore } from "@/lib/catalog/yarbo-sale-packages";
 
 import YarboCoreInclusions from "@/components/equipment/YarboCoreInclusions";
 import CatalogCardImage from "@/components/equipment/CatalogCardImage";
+import BuilderCatalogRow, { BuilderQuantity, builderCanShowMsrp } from "./BuilderCatalogRow";
 import { catalogCardImage } from "@/lib/catalog/card-image";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1352,13 +1352,45 @@ type AccessoryChoice = { product: CatalogProduct; option: CatalogOption };
 function AccessoryPurchaseConfiguration(props: { choices: AccessoryChoice[]; quantities: Record<string, number>; onChange: (id: string, quantity: number) => void; onContinue?: () => void; canContinue?: boolean }) {
   const purchasable = props.choices.filter(({ option }) => option.accessoryTab !== "aftermarket" || option.showInBuilder === true);
   const aftermarket = props.choices.filter(({ option }) => option.accessoryTab === "aftermarket" && option.showInBuilder !== true);
-  return <><AccessoryOnlyConfiguration {...props} choices={purchasable} />{aftermarket.length > 0 && <section className="mt-8"><h3 className="text-2xl font-black">Aftermarket Products</h3><p className="mt-2 text-slate-600">These products are sold by their manufacturers and cannot be added to IDS checkout.</p><div className="mt-5 grid gap-4 lg:grid-cols-2">{aftermarket.map(({ product, option }) => { const available = catalogOptionIsAvailable(product, option); return <article key={option.id} className="rounded-2xl border border-slate-300 p-5"><CatalogCardImage image={catalogCardImage(option, product)} /><p className="text-xs font-black uppercase text-emerald-700">{option.manufacturerName || "Aftermarket"}</p><h4 className="mt-2 text-lg font-black">{option.name}</h4>{!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}<p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>{available && option.accessoryActionUrl && <a href={option.accessoryActionUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-xl bg-emerald-600 px-4 py-3 font-black text-white">{option.accessoryActionLabel || "Go to Manufacturer's Site"}</a>}</article>; })}</div></section>}</>;
+  return <>
+    <AccessoryOnlyConfiguration {...props} choices={purchasable} />
+    {aftermarket.length > 0 && <section className="mt-8">
+      <h3 className="text-2xl font-black">Aftermarket Products</h3>
+      <p className="mt-2 text-slate-600">These products are sold by their manufacturers and cannot be added to IDS checkout.</p>
+      <div className="mt-5 grid gap-2.5">{aftermarket.map(({ product, option }) => {
+        const available = catalogOptionIsAvailable(product, option);
+        return <BuilderCatalogRow key={option.id} name={option.name} description={option.description}
+          caption={option.manufacturerName || "Aftermarket"} available={available} optionImage={{ option, product }}
+          action={available && option.accessoryActionUrl ? <a href={option.accessoryActionUrl} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 max-w-40 items-center rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white">
+            {option.accessoryActionLabel || "Go to Manufacturer's Site"}
+          </a> : undefined} />;
+      })}</div>
+    </section>}
+  </>;
 }
 
 export function AccessoryOnlyConfiguration({ choices, quantities, onChange, onContinue, canContinue }: { choices: AccessoryChoice[]; quantities: Record<string, number>; onChange: (id: string, quantity: number) => void; onContinue?: () => void; canContinue?: boolean }) {
   const [search, setSearch] = useState("");
   const visible = choices.filter(({ option, product }) => `${product.brand} ${option.name}`.toLowerCase().includes(search.toLowerCase()));
-  return <div><p className="text-sm font-bold uppercase tracking-[.25em] text-emerald-700">Accessories &amp; Parts</p><h3 className="mt-3 text-3xl font-black">Choose eligible accessories and quantities.</h3><p className="mt-4 leading-7 text-slate-600">Available catalog-priced Lymow and Yarbo items approved for IDS checkout can be selected. Unavailable items remain visible for reference. Aftermarket informational links and contact-only items are not checkout items.</p><MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} /><label className="mt-6 block font-bold">Search accessories<input value={search} onChange={(event) => setSearch(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3" /></label><div className="mt-6 grid gap-4 lg:grid-cols-2">{visible.map(({ product, option }) => { const quantity = quantities[option.id] ?? 0; const available = catalogOptionIsAvailable(product, option); return <article key={option.id} className={`rounded-2xl border p-5 ${quantity ? "border-emerald-700 bg-emerald-50" : "border-slate-300"}`}><CatalogCardImage image={catalogCardImage(option, product)} /><p className="text-xs font-black uppercase text-emerald-700">{product.brand}</p><h4 className="mt-2 text-lg font-black">{option.name}</h4>{!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}<p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>{available && <p className="mt-3 font-black text-emerald-700">{option.currentPriceCents === null ? "Contact IDS" : formatCents(option.currentPriceCents)}</p>}<div className="mt-4 flex items-center gap-3"><button type="button" disabled={!available} aria-label={`Decrease ${option.name} quantity`} onClick={() => onChange(option.id, Math.max(0, quantity - 1))} className="h-10 w-10 rounded-xl border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40">−</button><span className="min-w-8 text-center font-black">{quantity}</span><button type="button" disabled={!available} aria-label={`Increase ${option.name} quantity`} onClick={() => onChange(option.id, quantity + 1)} className="h-10 w-10 rounded-xl border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40">+</button></div></article>; })}</div></div>;
+  return <div>
+    <p className="text-sm font-bold uppercase tracking-[.25em] text-emerald-700">Accessories &amp; Parts</p>
+    <h3 className="mt-3 text-3xl font-black">Choose eligible accessories and quantities.</h3>
+    <p className="mt-4 leading-7 text-slate-600">Available catalog-priced items approved for IDS checkout can be selected. Unavailable items remain visible for reference. Aftermarket informational links and contact-only items are not checkout items.</p>
+    <MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} />
+    <label className="mt-6 block font-bold">Search accessories
+      <input value={search} onChange={event => setSearch(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 p-3" />
+    </label>
+    <div className="mt-6 grid gap-2.5">{visible.map(({ product, option }) => {
+      const quantity = quantities[option.id] ?? 0;
+      const available = catalogOptionIsAvailable(product, option);
+      return <BuilderCatalogRow key={option.id} name={option.name} description={option.description} caption={product.brand}
+        selected={quantity > 0} available={available} item={option} hidePrice={!available}
+        showMsrp={builderCanShowMsrp(product)} optionImage={{ option, product }}
+        action={<BuilderQuantity option={option} available={available} quantity={quantity} onChange={value => onChange(option.id, value)} />} />;
+    })}</div>
+    {!visible.length && <p className="text-sm text-slate-600">No accessories match your search.</p>}
+  </div>;
 }
 
 export function AccessoryOnlyReview({ choices, quantities }: { choices: AccessoryChoice[]; quantities: Record<string, number> }) {

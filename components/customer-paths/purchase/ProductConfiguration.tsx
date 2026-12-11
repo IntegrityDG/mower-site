@@ -8,6 +8,7 @@ import CatalogCardImage from "@/components/equipment/CatalogCardImage";
 import { catalogCardImage } from "@/lib/catalog/card-image";
 
 import BuilderPriceDisplay from "./BuilderPriceDisplay";
+import BuilderCatalogRow, { BuilderQuantity, builderCanShowMsrp } from "./BuilderCatalogRow";
 import BuilderCorePrice from "./BuilderCorePrice";
 import CoreAvailabilityBadge from "@/components/equipment/CoreAvailabilityBadge";
 import PreorderNotice from "@/components/equipment/PreorderNotice";
@@ -94,12 +95,6 @@ function quantityForOption(
   return selection.optionQuantities[option.id] ?? option.defaultQuantity ?? 0;
 }
 
-function clampQuantity(option: CatalogOption, value: number) {
-  const minimum = Math.max(0, option.minimumQuantity);
-  const maximum = option.maximumQuantity ?? Number.POSITIVE_INFINITY;
-  return Math.min(maximum, Math.max(minimum, Math.trunc(value)));
-}
-
 function groupAppliesToVariant(
   group: CatalogOptionGroup,
   selectedVariantSlug: string | null
@@ -113,15 +108,6 @@ function groupAppliesToVariant(
   }
 
   return true;
-}
-
-function OptionPrice({ option, product }: { option: CatalogOption; product: CatalogProduct }) {
-  if (product.salesMode !== "quote_only" && product.brand?.toLowerCase() !== "pandag" && !option.isIncluded) return <>{!option.isAvailable && <p className="mt-3 text-sm font-black text-amber-800">Unavailable</p>}<BuilderPriceDisplay item={option} offerName={option.name} className="mt-3" /></>;
-  return (
-    <p className={`mt-3 text-sm font-black ${option.isAvailable ? "text-emerald-700" : "text-amber-800"}`}>
-      {!option.isAvailable ? "Unavailable" : option.isIncluded ? "Included" : priceLabel(option)}
-    </p>
-  );
 }
 
 export default function ProductConfiguration({
@@ -175,7 +161,6 @@ function OptionalAccessories({
   const [search, setSearch] = useState("");
   const availableAccessories = builderAccessoryOptions(product);
   const accessories = availableAccessories.filter(option => option.name.toLowerCase().includes(search.toLowerCase()));
-  const compact = isYarboProduct(product);
   if (!availableAccessories.length) return null;
 
   return (
@@ -192,55 +177,17 @@ function OptionalAccessories({
         <label className="mt-4 block font-bold">Search accessories
           <input value={search} onChange={event => setSearch(event.target.value)} className="mt-2 w-full rounded-xl border bg-white p-3" />
         </label>
-        <div className={compact ? "mt-5 grid gap-2.5" : "mt-5 grid gap-4 lg:grid-cols-2"}>
+        <div className="mt-5 grid gap-2.5">
           {accessories.map(option => {
             const quantity = quantityForOption(selection, option);
-            const controls = (
-              <div className={compact ? "flex shrink-0 items-center gap-1" : "mt-3 flex items-center gap-3"}>
-                <button type="button" disabled={!option.isAvailable || (compact && clampQuantity(option, quantity - 1) === quantity)} aria-label={`Decrease ${option.name} quantity`} onClick={() => onChangeOptionQuantity(option.id, clampQuantity(option, quantity - 1))} className={`${compact ? "h-11 w-11 sm:h-10 sm:w-10" : "h-9 w-9"} rounded-lg border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40`}>−</button>
-                <span className="min-w-5 text-center font-black tabular-nums" aria-live="polite">{quantity}</span>
-                <button type="button" disabled={!option.isAvailable || (compact && clampQuantity(option, quantity + 1) === quantity)} aria-label={`Increase ${option.name} quantity`} onClick={() => onChangeOptionQuantity(option.id, clampQuantity(option, quantity + 1))} className={`${compact ? "h-11 w-11 sm:h-10 sm:w-10" : "h-9 w-9"} rounded-lg border bg-white font-black disabled:cursor-not-allowed disabled:opacity-40`}>+</button>
-              </div>
-            );
-            if (!compact) return (
-              <article key={option.id} className="rounded-2xl border bg-white p-4">
-                <CatalogCardImage image={catalogCardImage(option, product)} />
-                <h4 className="font-black">{option.name}</h4>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{option.description}</p>
-                <OptionPrice product={product} option={option} />
-                {controls}
-              </article>
-            );
-            const image = catalogCardImage({ ...option, publicPromotion: null }, { slug: product.slug });
-            const showPriceRow = !option.isIncluded && product.salesMode !== "quote_only";
-            return (
-              <article key={option.id} className={`rounded-xl border p-3 sm:px-4 ${quantity > 0 ? "border-emerald-500 bg-emerald-50/50" : "border-slate-200 bg-white"}`}>
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)_auto] md:gap-x-5">
-                  <div className="col-span-2 flex min-w-0 items-start gap-3 md:col-span-1 md:items-center">
-                    <CatalogCardImage image={image} thumbnail />
-                    <div className="min-w-0">
-                      <h4 className="break-words font-black text-slate-950">{option.name}</h4>
-                      {option.description && <>
-                        <p className="mt-0.5 hidden text-sm leading-snug text-slate-600 md:block">{option.description}</p>
-                        <details className="mt-1 text-sm text-slate-600 md:hidden">
-                          <summary className="w-fit cursor-pointer font-semibold">Details</summary>
-                          <p className="mt-1 leading-snug">{option.description}</p>
-                        </details>
-                      </>}
-                      {!option.isAvailable && showPriceRow && <p className="mt-1 text-xs font-black text-amber-800">Unavailable</p>}
-                    </div>
-                  </div>
-                  {showPriceRow
-                    ? <BuilderPriceDisplay item={option} offerName={option.name} layout="row" hideMissingMsrp />
-                    : <OptionPrice product={product} option={option} />}
-                  {controls}
-                </div>
-                {showPriceRow && <BuilderPriceDisplay item={option} offerName={option.name} layout="row-notes" className="mt-2 border-t border-slate-200 pt-2" />}
-              </article>
-            );
+            return <BuilderCatalogRow key={option.id} name={option.name} description={option.description}
+              caption={option.isIncluded ? "Included" : undefined} selected={quantity > 0}
+              available={option.isAvailable} item={option} hidePrice={option.isIncluded}
+              showMsrp={builderCanShowMsrp(product)} optionImage={{ option, product }}
+              action={<BuilderQuantity option={option} quantity={quantity} onChange={value => onChangeOptionQuantity(option.id, value)} />} />;
           })}
         </div>
-        {compact && !accessories.length && <p className="text-sm text-slate-600">No accessories match your search.</p>}
+        {!accessories.length && <p className="text-sm text-slate-600">No accessories match your search.</p>}
       </div>}
     </section>
   );
@@ -530,7 +477,7 @@ function YarboConfiguration({
           </div>
 
           <MultiItemCheckoutHelp onContinue={onContinue} canContinue={canContinue} />
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="mt-6 grid gap-2.5">
             <button
               type="button"
               disabled={!product.isAvailable}
@@ -573,62 +520,11 @@ function YarboConfiguration({
               </div>
             </button>
 
-            {modules.map((option) => {
-              const isSelected = selectedModules.some(
-                ({ option: selectedOption }) => selectedOption.id === option.id
-              );
-
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  disabled={!option.isAvailable}
-                  onClick={() => toggleModule(option)}
-                  aria-pressed={isSelected}
-                  className={`rounded-[1.5rem] border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                    isSelected && individualMode
-                      ? "border-emerald-700 bg-white shadow-lg"
-                      : "border-slate-300 bg-white hover:border-emerald-500 hover:shadow-md"
-                  }`}
-                >
-                  <CatalogCardImage image={catalogCardImage(option, product)} />
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-                        Module Only
-                      </p>
-                      <h5 className="mt-2 text-xl font-black text-slate-950">
-                        {yarboOptionDisplayName(option)}
-                      </h5>
-                      {!option.isAvailable && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
-                      <p className="mt-2 leading-6 text-slate-600">
-                        {option.description?.replaceAll(
-                          "Leaf Blower",
-                          "Blower"
-                        ) ?? "Compatible Yarbo module."}
-                      </p>
-                    </div>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-sm font-black ${
-                        isSelected && individualMode
-                          ? "border-emerald-700 bg-emerald-700 text-white"
-                          : "border-slate-400 bg-white text-transparent"
-                      }`}
-                    >
-                      ✓
-                    </span>
-                  </div>
-                  {<BuilderPriceDisplay
-                    item={option}
-                    className="mt-4"
-                    priceClassName="text-lg font-black text-emerald-700"
-                  />}
-                  <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-6 text-amber-950">
-                    {YARBO_MODULE_ONLY_NOTICE}
-                  </p>
-                </button>
-              );
-            })}
+            {modules.map(option => <BuilderCatalogRow key={option.id} name={yarboOptionDisplayName(option)}
+              caption="Module Only" description={option.description?.replaceAll("Leaf Blower", "Blower") ?? "Compatible Yarbo module."}
+              selected={selectedModules.some(({ option: selectedOption }) => selectedOption.id === option.id)}
+              available={option.isAvailable} item={option} optionImage={{ option, product }}
+              onSelect={() => toggleModule(option)} notice={YARBO_MODULE_ONLY_NOTICE} />)}
           </div>
 
           {coreVariants.length > 0 && <fieldset className="mt-6 rounded-2xl border border-emerald-300 bg-white p-5">
@@ -732,138 +628,20 @@ function StandardProductConfiguration({
     const isIncludedInPackage = packageIncludedOptionIds.has(option.id);
     const available = option.isAvailable;
 
-    if (group.selectionType === "quantity") {
-      return (
-        <div
-          key={option.id}
-          className={`rounded-2xl border p-5 ${
-            isIncludedInPackage
-              ? "border-emerald-300 bg-emerald-50"
-              : "border-slate-300 bg-white"
-          }`}
-        >
-          <CatalogCardImage image={catalogCardImage(option, product)} />
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h5 className="text-lg font-black text-slate-950">
-                {option.name}
-              </h5>
-              {!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
-              <p className="mt-2 leading-6 text-slate-600">
-                {option.description}
-              </p>
-              <OptionPrice product={product} option={option} />
-            </div>
-
-            {isIncludedInPackage ? (
-              <span className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-white">
-                Included in Package
-              </span>
-            ) : (
-              <div className="flex items-center rounded-2xl border border-slate-300 bg-slate-50 p-1">
-                <button
-                  type="button"
-                  disabled={!available}
-                  onClick={() =>
-                    onChangeOptionQuantity(
-                      option.id,
-                      clampQuantity(option, quantity - 1)
-                    )
-                  }
-                  className="h-10 w-10 rounded-xl bg-white text-xl font-black text-slate-950 shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label={`Decrease ${option.name} quantity`}
-                >
-                  −
-                </button>
-                <input
-                  type="number"
-                  disabled={!available}
-                  min={option.minimumQuantity}
-                  max={option.maximumQuantity ?? undefined}
-                  value={quantity}
-                  onChange={(event) =>
-                    onChangeOptionQuantity(
-                      option.id,
-                      clampQuantity(option, Number(event.target.value))
-                    )
-                  }
-                  className="w-16 bg-transparent text-center text-lg font-black text-slate-950 outline-none disabled:opacity-50"
-                  aria-label={`${option.name} quantity`}
-                />
-                <button
-                  type="button"
-                  disabled={!available}
-                  onClick={() =>
-                    onChangeOptionQuantity(
-                      option.id,
-                      clampQuantity(option, quantity + 1)
-                    )
-                  }
-                  className="h-10 w-10 rounded-xl bg-white text-xl font-black text-slate-950 shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label={`Increase ${option.name} quantity`}
-                >
-                  +
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    const isSingle = group.selectionType === "single";
-
-    return (
-      <button
-        key={option.id}
-        type="button"
-        disabled={!available || isIncludedInPackage || option.isIncluded}
-        onClick={() => {
-          if (isSingle) {
-            handleSingleGroupSelection(group, option);
-            return;
-          }
-
-          onChangeOptionQuantity(option.id, isSelected ? 0 : 1);
-        }}
-        aria-pressed={isSelected || isIncludedInPackage || option.isIncluded}
-        className={`rounded-2xl border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-          isIncludedInPackage || option.isIncluded
-            ? "border-emerald-300 bg-emerald-50"
-            : isSelected
-              ? "border-emerald-700 bg-white shadow-lg"
-              : "border-slate-300 bg-white hover:border-emerald-500 hover:shadow-md"
-        }`}
-      >
-        <CatalogCardImage image={catalogCardImage(option, product)} />
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h5 className="text-lg font-black text-slate-950">{option.name}</h5>
-            {!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
-            <p className="mt-2 leading-6 text-slate-600">
-              {option.description}
-            </p>
-          </div>
-          <span
-            className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center border text-sm font-black ${
-              isSingle ? "rounded-full" : "rounded-lg"
-            } ${
-              isSelected || isIncludedInPackage || option.isIncluded
-                ? "border-emerald-700 bg-emerald-700 text-white"
-                : "border-slate-400 bg-white text-transparent"
-            }`}
-          >
-            ✓
-          </span>
-        </div>
-        <OptionPrice product={product} option={option} />
-        {isIncludedInPackage && (
-          <p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">
-            Already included in selected package
-          </p>
-        )}
-      </button>
-    );
+    const included = isIncludedInPackage || option.isIncluded;
+    const onSelect = () => {
+      if (included || !available) return;
+      if (group.selectionType === "single") handleSingleGroupSelection(group, option);
+      else onChangeOptionQuantity(option.id, isSelected ? 0 : 1);
+    };
+    return <BuilderCatalogRow key={option.id} name={option.name} description={option.description}
+      caption={isIncludedInPackage ? "Already included in selected package" : option.isIncluded ? "Included" : undefined}
+      available={available} selected={isSelected || included} item={option} hidePrice={included}
+      showMsrp={builderCanShowMsrp(product)} optionImage={{ option, product }}
+      onSelect={group.selectionType !== "quantity" && !included ? onSelect : undefined}
+      action={group.selectionType === "quantity" && !included
+        ? <BuilderQuantity option={option} quantity={quantity} editable onChange={value => onChangeOptionQuantity(option.id, value)} />
+        : undefined} />;
   }
 
   return (
@@ -901,58 +679,11 @@ function StandardProductConfiguration({
             </span>
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {product.variants.map((variant) => {
-              const isSelected = variant.id === selection.variantId;
-
-              return (
-                <button
-                  key={variant.id}
-                  type="button"
-                  disabled={!variant.isAvailable}
-                  onClick={() => { onSelectVariant(variant.id); onNavigateChoice?.(selection.packageId ? "equipment-extras" : "standard-packages"); }}
-                  aria-pressed={isSelected}
-                  className={`rounded-2xl border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                    isSelected
-                      ? "border-emerald-700 bg-white shadow-lg"
-                      : "border-slate-300 bg-white hover:border-emerald-500 hover:shadow-md"
-                  }`}
-                >
-                  <CatalogCardImage image={catalogCardImage(variant, product)} />
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h5 className="text-xl font-black text-slate-950">
-                        {variant.name}
-                      </h5>
-                      {!variant.isAvailable && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
-                      <p className="mt-2 leading-6 text-slate-600">
-                        {variant.description}
-                      </p>
-                    </div>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-black ${
-                        isSelected
-                          ? "border-emerald-700 bg-emerald-700 text-white"
-                          : "border-slate-400 text-transparent"
-                      }`}
-                    >
-                      ✓
-                    </span>
-                  </div>
-                  {(product.salesMode !== "quote_only" && product.brand?.toLowerCase() !== "pandag" ? (
-                    <BuilderPriceDisplay
-                      item={variant} offerName={variant.name}
-                      className="mt-4"
-                      priceClassName="text-lg font-black text-emerald-700"
-                    />
-                  ) : variant.isAvailable && (
-                    <p className="mt-4 text-lg font-black text-emerald-700">
-                      {priceLabel(variant)}
-                    </p>
-                  ))}
-                </button>
-              );
-            })}
+          <div className="mt-5 grid gap-2.5">
+            {product.variants.map(variant => <BuilderCatalogRow key={variant.id} name={variant.name}
+              description={variant.description} selected={variant.id === selection.variantId} available={variant.isAvailable}
+              item={variant} showMsrp={builderCanShowMsrp(product)}
+              onSelect={() => { onSelectVariant(variant.id); onNavigateChoice?.(selection.packageId ? "equipment-extras" : "standard-packages"); }} />)}
           </div>
         </section>
       )}
@@ -994,67 +725,18 @@ function StandardProductConfiguration({
             ))}
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {filteredPackages.map((catalogPackage) => {
-              const isSelected = catalogPackage.id === selection.packageId;
-              const available = catalogPackageIsAvailable(catalogPackage);
-
-              return (
-                <button
-                  key={catalogPackage.id}
-                  type="button"
-                  disabled={!available}
-                  onClick={() => { onSelectPackage(catalogPackage.id); onNavigateChoice?.(!catalogPackage.adminManaged && product.variants.length && !selection.variantId ? "standard-variant" : "equipment-extras"); }}
-                  aria-pressed={isSelected}
-                  className={`rounded-2xl border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                    isSelected
-                      ? "border-emerald-700 bg-white shadow-lg"
-                      : "border-slate-300 bg-white hover:border-emerald-500 hover:shadow-md"
-                  }`}
-                >
-                  <CatalogCardImage image={catalogCardImage(catalogPackage, product)} />
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h5 className="text-xl font-black text-slate-950">
-                        {catalogPackage.name}
-                      </h5>
-                      {!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
-                      <p className="mt-2 leading-6 text-slate-600">
-                        {catalogPackage.description}
-                      </p>
-                    </div>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-black ${
-                        isSelected
-                          ? "border-emerald-700 bg-emerald-700 text-white"
-                          : "border-slate-400 text-transparent"
-                      }`}
-                    >
-                      ✓
-                    </span>
-                  </div>
-
-                  {catalogPackage.items.length > 0 && (
-                    <div className="mt-4 rounded-xl bg-slate-100 p-4">
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-                        Included Equipment
-                      </p>
-                      <div className="mt-2 space-y-1 text-sm font-semibold text-slate-700">
-                        {!catalogPackage.adminManaged && <p>{product.name}</p>}
-                        {catalogPackage.items.map((item) => (
-                          <p key={`${catalogPackage.id}-${packageComponentKey(item)}`}>
-                            {packageComponentName(item)}
-                            {item.quantity > 1 ? ` x ${item.quantity}` : ""}
-                          </p>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {(product.salesMode === "quote_only" || product.brand?.toLowerCase() === "pandag" ? available && <p className="mt-4 text-xl font-black text-emerald-700">{priceLabel(catalogPackage)}</p> : <BuilderPriceDisplay item={catalogPackage} offerName={catalogPackage.name} className="mt-4" />)}
-                </button>
-              );
-            })}
+          <div className="mt-5 grid gap-2.5">
+            {filteredPackages.map(catalogPackage => <BuilderCatalogRow key={catalogPackage.id} name={catalogPackage.name}
+              description={catalogPackage.description} selected={catalogPackage.id === selection.packageId}
+              available={catalogPackageIsAvailable(catalogPackage)} item={catalogPackage} showMsrp={builderCanShowMsrp(product)}
+              onSelect={() => { onSelectPackage(catalogPackage.id); onNavigateChoice?.(!catalogPackage.adminManaged && product.variants.length && !selection.variantId ? "standard-variant" : "equipment-extras"); }}
+              details={catalogPackage.items.length > 0 ? <>
+                <p className="font-bold">Included Equipment</p>
+                <ul className="list-inside list-disc">
+                  {!catalogPackage.adminManaged && <li>{product.name}</li>}
+                  {catalogPackage.items.map(item => <li key={packageComponentKey(item)}>{packageComponentName(item)}{item.quantity > 1 ? ` x ${item.quantity}` : ""}</li>)}
+                </ul>
+              </> : undefined} />)}
           </div>
         </section>
       )}
@@ -1100,22 +782,9 @@ function StandardProductConfiguration({
                   <p className="mt-2 leading-7 text-slate-600">
                     {group.description}
                   </p>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
-                    {visibleOptions.map((option) => (
-                      <div
-                        key={option.id}
-                        className="rounded-2xl border border-emerald-200 bg-white p-5"
-                      >
-                        <CatalogCardImage image={catalogCardImage(option, product)} />
-                        <p className="font-black text-slate-950">
-                          {option.name}
-                        </p>
-                        {!option.isAvailable && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
-                        <p className="mt-2 text-sm leading-6 text-slate-600">
-                          {option.description}
-                        </p>
-                      </div>
-                    ))}
+                  <div className="mt-4 grid gap-2.5">
+                    {visibleOptions.map(option => <BuilderCatalogRow key={option.id} name={option.name}
+                      description={option.description} available={option.isAvailable} optionImage={{ option, product }} />)}
                   </div>
                 </section>
               );
@@ -1150,7 +819,7 @@ function StandardProductConfiguration({
                   </span>
                 </div>
 
-                <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                <div className="mt-5 grid gap-2.5">
                   {visibleOptions.map((option) =>
                     renderSelectableOption(group, option)
                   )}
@@ -1171,7 +840,7 @@ function StandardProductConfiguration({
               Select all you want, then click Continue. Set the quantity to zero for anything you don’t want.
             </p>
 
-            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <div className="mt-5 grid gap-2.5">
               {customerFacingUngrouped.map((option) =>
                 renderSelectableOption(
                   {

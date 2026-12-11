@@ -129,3 +129,36 @@ test("Review and Pay puts available offers ahead of the order details and keeps 
   assert.doesNotMatch(render(0, false), /Checkout Offers/);
   assert.doesNotMatch(render(0, true, "gift"), /\$125 Off/);
 });
+
+test("new ordinary packages and accessories inherit the builder row without per-item styling", () => {
+  const product = fixture();
+  product.packages.push({
+    ...product.packages[0], id: "future-package", slug: "future-package", name: "Future Yard Package",
+    imageUrl: "/future-package.jpg", displayMsrpPriceCents: 300000,
+  });
+  product.ungroupedOptions.push({
+    ...product.ungroupedOptions[1], id: "future-accessory", slug: "future-accessory", name: "Future Yard Accessory",
+    imageUrl: "/future-accessory.jpg",
+  });
+  const html = renderToStaticMarkup(<ProductConfiguration product={product} selection={selection} {...callbacks} />);
+  assert.equal((html.match(/data-testid="builder-catalog-row"/g) ?? []).length, 7);
+  assert.match(html, /Future Yard Package/);
+  assert.doesNotMatch(html, /future-package\.jpg/);
+  assert.match(html, /Future Yard Accessory/);
+  assert.match(html, /future-accessory\.jpg/);
+  assert.match(html, /h-14 w-14/);
+  assert.match(html, /MSRP.*\$3,000.*IDS Price/);
+});
+
+test("LYMOW uses a single sale price in the row and keeps the artwork below it", () => {
+  const product = fixture();
+  const item = product.variants[0];
+  Object.assign(item, { displayMsrpPriceCents: 299900, currentPriceCents: 224900, salePriceCents: 224900,
+    saleIsActive: true, promotionLabel: "Winter Sale", saleEndsAt: "2026-12-27T23:59:00-06:00",
+    publicPromotion: { context: "sale", message: "Winter details", imageUrl: "/winter-sale.jpg" }, imageUrl: "/mower-photo.jpg",
+  });
+  const html = renderToStaticMarkup(<LymowConfigurationChoices product={product} selection={selection} {...callbacks} />);
+  const row = html.split("</article>")[0];
+  assert.match(row, /MSRP.*\$2,999.*Winter Sale Price!.*\$2,249.*data-testid="builder-price-notes".*Winter details.*winter-sale\.jpg/);
+  assert.doesNotMatch(row, /mower-photo\.jpg|IDS Price|\$2,399/);
+});
