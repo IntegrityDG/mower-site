@@ -24,14 +24,17 @@ function fixture(): CatalogProduct {
 const selection: ProductBuildSelection = { variantId: "5a", packageId: "", optionQuantities: {} };
 const callbacks = { onSelectVariant() {}, onSelectPackage() {}, onChangeOptionQuantity() {}, onSelectPurchaseMode() {}, onToggleBaseProduct() {} };
 
-test("generic Lymow configuration has four choices, with enhanced packages shown only once", () => {
+test("LYMOW has two unit cards with both package choices inside each card", () => {
   const html = renderToStaticMarkup(<ProductConfiguration product={fixture()} selection={selection} {...callbacks} />);
-  assert.equal((html.match(/<h5[^>]*>5A Mower Only<\/h5>/g) ?? []).length, 1);
-  assert.equal((html.match(/<h5[^>]*>10A Mower Only<\/h5>/g) ?? []).length, 1);
-  assert.equal((html.match(/<h5[^>]*>5A \+ Enhanced Grass Discharge Kit<\/h5>/g) ?? []).length, 1);
-  assert.equal((html.match(/<h5[^>]*>10A \+ Enhanced Grass Discharge Kit<\/h5>/g) ?? []).length, 1);
+  assert.equal((html.match(/data-testid="lymow-unit-card"/g) ?? []).length, 2);
+  for (const unit of ["5A", "10A"]) {
+    assert.ok(html.includes(`One Plus | ${unit}`));
+    assert.ok(html.includes(`aria-label="${unit} mower only"`));
+    assert.ok(html.includes(`aria-label="${unit} with Enhanced Grass Discharge Kit"`));
+  }
   assert.doesNotMatch(html, /Choose one complete package/);
-  assert.match(html, /\$2,399/); assert.match(html, /\$2,553/);
+  assert.match(html, /\$2,399\.00/);
+  assert.equal((html.match(/\+\$54\.00/g) ?? []).length, 2);
 });
 
 for (const id of ["5a", "10a"]) {
@@ -42,8 +45,10 @@ for (const id of ["5a", "10a"]) {
     assert.equal(next.variantId, id); assert.equal(next.packageId, `pkg-${id}`);
     assert.equal(next.includeBaseProduct, false);
     const html = renderToStaticMarkup(<LymowConfigurationChoices product={pinned} selection={next} onSelectVariant={() => {}} onSelectPackage={() => {}} />);
-    assert.equal((html.match(/<button /g) ?? []).length, 2);
-    assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
+    assert.equal((html.match(/data-testid="lymow-unit-card"/g) ?? []).length, 1);
+    assert.equal((html.match(/type="radio"/g) ?? []).length, 2);
+    assert.equal((html.match(/checked=""/g) ?? []).length, 1);
+    assert.match(html, new RegExp(`aria-label="${id.toUpperCase()} with Enhanced Grass Discharge Kit"[^>]*checked=""`));
     assert.doesNotMatch(html, new RegExp(`<h5[^>]*>${id === "5a" ? "10A" : "5A"}`));
     assert.equal(selectLymowConfiguration(product, next, id === "5a" ? "10a" : "5a", "", id), null);
   });
@@ -66,7 +71,7 @@ test("unavailable or malformed bundles cannot be selected; unavailable valid cho
   const product = fixture(); product.packages[0].isAvailable = false;
   assert.equal(selectLymowConfiguration(product, selection, "5a", "pkg-5a"), null);
   const html = renderToStaticMarkup(<LymowConfigurationChoices product={product} selection={selection} onSelectVariant={() => {}} onSelectPackage={() => {}} />);
-  assert.match(html, /5A \+ Enhanced Grass Discharge Kit/); assert.match(html, /disabled=""/);
+  assert.match(html, /aria-label="5A with Enhanced Grass Discharge Kit"[^>]*disabled=""/);
   product.packages[0].isAvailable = true; product.packages[0].items[1].quantity = 2;
   assert.equal(selectLymowConfiguration(product, selection, "5a", "pkg-5a"), null);
 });
@@ -103,8 +108,8 @@ test("Our Machines lists the same four live Lymow prices without advertising an 
 test("the bundle-only kit stays in both package cards but never appears as an optional charge", () => {
   const product = fixture();
   const html = renderToStaticMarkup(<ProductConfiguration product={product} selection={selection} {...callbacks} />);
-  assert.match(html, /5A \+ Enhanced Grass Discharge Kit/);
-  assert.match(html, /10A \+ Enhanced Grass Discharge Kit/);
+  assert.match(html, /5A with Enhanced Grass Discharge Kit/);
+  assert.match(html, /10A with Enhanced Grass Discharge Kit/);
   assert.doesNotMatch(html, /Increase Enhanced Grass Discharge Kit quantity/);
   assert.ok(!catalogBrowseOptions([product]).some(({ option }) => option.slug === "lymow-one-plus-enhanced-discharge-kit"));
   assert.ok(catalogBrowseOptions([product]).some(({ option }) => option.slug === "other"));
@@ -141,7 +146,7 @@ test("new ordinary packages and accessories inherit the builder row without per-
     accessoryImageUrl: "/future-accessory.jpg",
   });
   const html = renderToStaticMarkup(<ProductConfiguration product={product} selection={selection} {...callbacks} />);
-  assert.equal((html.match(/data-testid="builder-catalog-row"/g) ?? []).length, 7);
+  assert.equal((html.match(/data-testid="builder-catalog-row"/g) ?? []).length, 3);
   assert.match(html, /Future Yard Package/);
   assert.doesNotMatch(html, /future-package\.jpg/);
   assert.match(html, /Future Yard Accessory/);
@@ -150,7 +155,7 @@ test("new ordinary packages and accessories inherit the builder row without per-
   assert.match(html, /MSRP.*\$3,000.*IDS Price/);
 });
 
-test("LYMOW uses a single sale price in the row and keeps the artwork below it", () => {
+test("LYMOW uses a single sale price in the card and keeps the artwork below it", () => {
   const product = fixture();
   const item = product.variants[0];
   Object.assign(item, { displayMsrpPriceCents: 299900, currentPriceCents: 224900, salePriceCents: 224900,
