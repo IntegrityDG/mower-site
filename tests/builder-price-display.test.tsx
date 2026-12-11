@@ -54,3 +54,11 @@ test("compact row shows exactly one effective price and places sale artwork with
   assert.match(renderToStaticMarkup(<BuilderPriceDisplay item={expired} layout="row" />), /IDS Price.*\$11,499/);
   assert.equal(renderToStaticMarkup(<BuilderPriceDisplay item={expired} layout="row-notes" />), "");
 });
+
+test("accessory rows omit an unlisted MSRP without altering the current price or package row default", () => {
+  const item = priceFromRow({ ...row, display_msrp_price_cents: null }, Date.parse("2026-11-15"));
+  const accessory = renderToStaticMarkup(<BuilderPriceDisplay item={item} layout="row" hideMissingMsrp />);
+  assert.match(accessory, /Early Black Friday.*\$9,999/);
+  assert.doesNotMatch(accessory, /MSRP|\$11,499/);
+  assert.match(renderToStaticMarkup(<BuilderPriceDisplay item={item} layout="row" />), /MSRP/);
+});
