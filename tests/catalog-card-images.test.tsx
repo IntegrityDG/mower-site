@@ -33,11 +33,14 @@ test('exact module fallbacks are consistent; unknown module has no generic core 
  assert.match(catalogCardImage({slug:'yarbo-leaf-blower-module',optionGroupId:null}, {slug:'yarbo'})?.src??'',/blower/);
  assert.equal(catalogCardImage({slug:'unknown-module'})?.src,null);
 });
-test('same package image renders in browsing, build configuration, and review',()=>{
+test('Yarbo package photos stay in browsing and review but not compact builder choices',()=>{
  const p=fixture(); const args={product:p,selection,onSelectVariant:noop,onSelectPackage:noop,onChangeOptionQuantity:noop,onSelectPurchaseMode:noop,onToggleBaseProduct:noop};
- for (const element of [<GenericProductDetail key="browse" product={p}/>,<ProductConfiguration key="build" {...args}/>,<EquipmentSelectionReview key="review" selectedProduct={p} buildSelection={selection}/>]) {
+ for (const element of [<GenericProductDetail key="browse" product={p}/>,<EquipmentSelectionReview key="review" selectedProduct={p} buildSelection={selection}/>]) {
   const html=renderToStaticMarkup(element); assert.match(html,/src="\/test\/package.webp"/); assert.match(html,/alt="Exact test package"/);
  }
+ const builder = renderToStaticMarkup(<ProductConfiguration {...args}/>);
+ assert.match(builder, /data-testid="yarbo-package-row"/);
+ assert.doesNotMatch(builder, /src="\/test\/package.webp"|alt="Exact test package"/);
 });
 test('accessory selection and review use the same saved accessory photo',()=>{
  const p=fixture();const option={...p.ungroupedOptions[0],accessoryImageUrl:'/test/accessory.webp',accessoryImageAlt:'Exact accessory'};const props={choices:[{product:p,option}],quantities:{[option.id]:1}};

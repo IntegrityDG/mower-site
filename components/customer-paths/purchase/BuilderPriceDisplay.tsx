@@ -10,12 +10,12 @@ export function matchingBuilderSaleLabel(item: CatalogPrice, family: readonly Ca
 }
 
 /** Presentation only: never derives a selling price or changes order identity. */
-export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, saleLabel, className = "", priceClassName = "text-xl font-black text-emerald-700" }: {
+export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, saleLabel, layout = "stack", className = "", priceClassName = "text-xl font-black text-emerald-700" }: {
   item: CatalogPrice; fallbackMsrp?: number | null; offerName?: string; saleLabel?: string;
-  className?: string; priceClassName?: string;
+  className?: string; priceClassName?: string; layout?: "stack" | "row" | "row-notes";
 }) {
   if (item.contactForPricing || !item.showPublicPrice || item.currentPriceCents === null) {
-    return <p className={className}>{priceLabel(item)}</p>;
+    return layout === "row-notes" ? null : <p className={className}>{priceLabel(item)}</p>;
   }
   const msrp = item.displayMsrpPriceCents ?? fallbackMsrp;
   const sale = item.saleIsActive;
@@ -29,15 +29,33 @@ export default function BuilderPriceDisplay({ item, fallbackMsrp, offerName, sal
   const end = item.saleEndsAt ? new Date(item.saleEndsAt) : null;
   const validEnd = end && Number.isFinite(end.getTime());
   const promotion = item.publicPromotion && (!sale || item.publicPromotion.context === "sale") ? item.publicPromotion : null;
-  return <div className={className} data-testid="builder-price">
-    {msrp != null && <><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Manufacturer MSRP</p><p className="text-sm font-bold text-slate-500 line-through">{formatCents(msrp)}</p></>}
-    <p className="mt-2 text-xs font-bold uppercase tracking-wide text-slate-500">{label}</p>
-    <p className={priceClassName}>{formatCents(item.currentPriceCents)}</p>
+  const notes = <>
     {sale && validEnd && end && <p className="mt-1 text-sm font-semibold text-slate-600">Sale ends {new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago", timeZoneName: "short" }).format(end)}</p>}
     {promotion && <div className="mt-3 max-w-xl" data-testid="public-price-promotion">
       {promotion.message && <p className="text-sm font-medium leading-relaxed text-slate-700">{promotion.message}</p>}
       {/* eslint-disable-next-line @next/next/no-img-element -- catalog promotion artwork */}
       {promotion.imageUrl && <img src={promotion.imageUrl} alt="Current pricing promotion" className="mt-3 h-auto max-w-full rounded-lg object-contain" />}
     </div>}
+  </>;
+  if (layout === "row-notes") return (sale && validEnd || promotion?.message || promotion?.imageUrl) ? <div className={className} data-testid="builder-price-notes">{notes}</div> : null;
+  return <div className={className} data-testid="builder-price">
+    {layout === "row" ? (
+      <div className="grid min-w-0 grid-cols-2 items-start gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-600">MSRP</p>
+          <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-600">{msrp == null ? "—" : formatCents(msrp)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">{sale ? label : label === "Current Price" ? label : "IDS Price"}</p>
+          <p className="mt-0.5 text-base font-black tabular-nums text-slate-950">{formatCents(item.currentPriceCents)}</p>
+        </div>
+      </div>
+    ) : <>
+      {msrp != null && <><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Manufacturer MSRP</p><p className="text-sm font-bold text-slate-500 line-through">{formatCents(msrp)}</p></>}
+      <p className="mt-2 text-xs font-bold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className={priceClassName}>{formatCents(item.currentPriceCents)}</p>
+    </>}
+    {layout === "stack" && notes}
+
   </div>;
 }

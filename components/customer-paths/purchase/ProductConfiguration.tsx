@@ -339,100 +339,82 @@ function YarboConfiguration({
                   </p>
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-2">
+                <ul className="min-w-0 space-y-3">
                   {group.packages.map((catalogPackage) => {
                     const isSelected = catalogPackage.id === selectedCard?.id;
-
                     const available = catalogPackageIsAvailable(catalogPackage);
-
+                    const name = yarboPackageDisplayName(catalogPackage);
                     return (
-                      <button
-                        key={catalogPackage.id}
-                        type="button"
-                        disabled={!available}
-                        onClick={() => selectPackage(catalogPackage.id)}
-                        aria-pressed={isSelected}
-                        className={`rounded-[1.5rem] border p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                          isSelected
-                            ? "border-emerald-700 bg-white shadow-lg"
-                            : "border-slate-300 bg-white hover:border-emerald-500 hover:shadow-md"
-                        }`}
-                      >
-                        <CatalogCardImage image={catalogCardImage(catalogPackage, product)} />
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                          <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">
-                              Complete System
-                            </p>
-                            <h6 className="mt-2 text-xl font-black text-slate-950">
-                              {yarboPackageDisplayName(catalogPackage)}
-                            </h6>
-                            {!available && <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">Unavailable</span>}
+                      <li key={catalogPackage.id} data-testid="yarbo-package-row" className={`min-w-0 overflow-hidden rounded-xl border bg-white ${isSelected ? "border-emerald-700 ring-1 ring-emerald-700" : "border-slate-300"}`}>
+                        <div className="relative grid min-w-0 gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)] lg:items-start">
+                          <div className="min-w-0">
+                            <h6 className="font-black leading-snug text-slate-950">{name}</h6>
+                            <button
+                              type="button"
+                              disabled={!available}
+                              onClick={() => selectPackage(catalogPackage.id)}
+                              aria-pressed={isSelected}
+                              aria-label={`Select package: ${name}`}
+                              className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-emerald-700 px-3 text-xs font-bold text-emerald-900 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 enabled:hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-600"
+                            >
+                              {!available ? "Unavailable" : isSelected ? "Selected" : "Select package"}
+                            </button>
                           </div>
-                          {coreVariants.length === 0 && <BuilderPriceDisplay item={catalogPackage} />}
+                          {coreVariants.length === 0 ? <BuilderPriceDisplay item={catalogPackage} layout="row" /> : (
+                            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                              {coreVariants.map((core) => {
+                                const offer = yarboPackageForCore(product, catalogPackage, core.id);
+                                return (
+                                  <div key={core.id} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                      <p className="text-sm font-black text-slate-950">{core.name}</p>
+                                      <CoreAvailabilityBadge core={core} />
+                                    </div>
+                                    <BuilderCorePrice core={core} layout="row" price={yarboCorePrice(product, core, offer)} fallbackMsrp={yarboCorePrice(product, core, catalogPackage)?.displayMsrpPriceCents} offerName={offer.name} />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
 
-                        {coreVariants.length > 0 && <div className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
-                          {coreVariants.map((core) => <div key={core.id} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <p className="font-black text-slate-950">{core.name}</p>
-                            <CoreAvailabilityBadge core={core} />
-                            <BuilderCorePrice core={core} price={yarboCorePrice(product, core, yarboPackageForCore(product, catalogPackage, core.id))} fallbackMsrp={yarboCorePrice(product, core, catalogPackage)?.displayMsrpPriceCents} offerName={yarboPackageForCore(product, catalogPackage, core.id).name} />
-                          </div>)}
-                        </div>}
-
-                        {catalogPackage.description && (
-                          <p className="mt-3 leading-6 text-slate-600">
-                            {catalogPackage.description.replaceAll(
-                              "Leaf Blower",
-                              "Blower"
-                            )}
-                          </p>
-                        )}
-
+                        {coreVariants.length === 0 && <BuilderPriceDisplay item={catalogPackage} layout="row-notes" className="mx-3 mb-3 sm:mx-4" />}
                         {coreVariants.map(core => {
+                          const offer = yarboPackageForCore(product, catalogPackage, core.id);
+                          const price = yarboCorePrice(product, core, offer);
                           const sale = yarboSaleForCore(product, catalogPackage, core.id);
-                          if (!sale) return null;
-                          const extras = yarboSaleExtraNames(catalogPackage, sale).filter(name => !sale.description?.toLowerCase().includes(name.toLowerCase()));
-                          return <div key={core.id} className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
-                            <p className="font-black text-emerald-900">{core.name}: {yarboSaleLabel(product, sale, core.id)}</p>
-                            {extras.length > 0 && <p className="mt-2"><strong>Additional included equipment and extras:</strong> {extras.join("; ")}.</p>}
-                            {sale.description && <p className="mt-2 leading-6 text-slate-700">{sale.description}</p>}
+                          const promotion = !price?.saleIsActive || price.publicPromotion?.context === "sale" ? price?.publicPromotion : null;
+                          const hasNotes = price?.showPublicPrice && !price.contactForPricing && price.currentPriceCents !== null && (
+                            (price.saleIsActive && Number.isFinite(Date.parse(price.saleEndsAt ?? ""))) ||
+                            (price.salePhase === "upcoming" && price.salePriceCents !== null) ||
+                            Boolean(promotion?.message || promotion?.imageUrl)
+                          );
+                          if (!sale && !hasNotes) return null;
+                          const extras = sale ? yarboSaleExtraNames(catalogPackage, sale).filter(name => !sale.description?.toLowerCase().includes(name.toLowerCase())) : [];
+                          return <div key={core.id} className="mx-3 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm sm:mx-4">
+                            <p className="font-black text-emerald-900">{core.name}{sale ? `: ${yarboSaleLabel(product, sale, core.id)}` : " details"}</p>
+                            <BuilderCorePrice core={core} layout="row-notes" price={price} offerName={offer.name} />
+                            {extras.length > 0 && <p className="mt-1"><strong>Additional included equipment and extras:</strong> {extras.join("; ")}.</p>}
+                            {sale?.description && <p className="mt-1 leading-6 text-slate-700">{sale.description}</p>}
                           </div>;
                         })}
 
-                        <div className="mt-4 grid gap-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2">
-                          <div>
-                            <p className="font-black text-slate-950">
-                              Mower distinction
-                            </p>
-                            <p className="mt-1 text-slate-600">
-                              {yarboPackageMowerType(catalogPackage)}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="font-black text-slate-950">
-                              Best fit
-                            </p>
-                            <p className="mt-1 text-slate-600">
-                              {yarboPackageBestFit(catalogPackage)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-4 border-t border-emerald-200 pt-4">
-                          <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">
-                            Included Equipment
-                          </p>
-                          <ul className="mt-2 space-y-1 text-sm font-semibold text-slate-700">
-                            {yarboIncludedEquipment(catalogPackage.items).map((name, index) => (
-                              <li key={`${catalogPackage.id}-${index}`}>{name}</li>
-                            ))}
+                        <details className="border-t border-slate-200 px-3 py-2 text-sm text-slate-700 sm:px-4">
+                          <summary className="cursor-pointer font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Package details</summary>
+                          {catalogPackage.description && <p className="mt-2 leading-6">{catalogPackage.description.replaceAll("Leaf Blower", "Blower")}</p>}
+                          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <div><dt className="font-bold text-slate-950">Mower distinction</dt><dd>{yarboPackageMowerType(catalogPackage)}</dd></div>
+                            <div><dt className="font-bold text-slate-950">Best fit</dt><dd>{yarboPackageBestFit(catalogPackage)}</dd></div>
+                          </dl>
+                          <p className="mt-3 font-bold text-slate-950">Included equipment</p>
+                          <ul className="mt-1 list-inside list-disc space-y-1 pb-1">
+                            {yarboIncludedEquipment(catalogPackage.items).map((item, index) => <li key={`${catalogPackage.id}-${index}`}>{item}</li>)}
                           </ul>
-                        </div>
-                      </button>
+                        </details>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               </div>
             ))}
           </div>
