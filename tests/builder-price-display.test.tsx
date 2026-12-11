@@ -40,3 +40,17 @@ test("matching sale gift message and end corroborate same family campaign despit
  assert.equal(matchingBuilderSaleLabel({...blank,publicPromotion:{...blank.publicPromotion,context:"ids"}},[named]),undefined);
  assert.equal(matchingBuilderSaleLabel({...blank,publicPromotion:{...blank.publicPromotion,message:"Other gifts"}},[named]),undefined);
 });
+
+test("compact row shows exactly one effective price and places sale artwork with its notes", () => {
+  const item = { ...priceFromRow({ ...row, promotion_label: "Yarbo Christmas Sale" }, Date.parse("2026-11-15")), publicPromotion: { context: "sale" as const, message: "Included gift", imageUrl: "/holiday.png" } };
+  const compact = renderToStaticMarkup(<BuilderPriceDisplay item={item} layout="row" />);
+  assert.match(compact, /MSRP.*\$12,199/);
+  assert.match(compact, /Christmas Sale.*\$9,999/);
+  assert.doesNotMatch(compact, /\$11,499|IDS Price|holiday.png|Sale ends/);
+  const notes = renderToStaticMarkup(<BuilderPriceDisplay item={item} layout="row-notes" />);
+  assert.match(notes, /Sale ends.*Included gift.*holiday.png/);
+  assert.doesNotMatch(notes, /\$9,999|\$12,199/);
+  const expired = priceFromRow(row, Date.parse("2026-11-20T06:00:00Z"));
+  assert.match(renderToStaticMarkup(<BuilderPriceDisplay item={expired} layout="row" />), /IDS Price.*\$11,499/);
+  assert.equal(renderToStaticMarkup(<BuilderPriceDisplay item={expired} layout="row-notes" />), "");
+});

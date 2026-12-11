@@ -113,7 +113,7 @@ test("builder displays original title with BF offer and extras, explaining uncha
   assert.match(html, /Gift/);
   assert.doesNotMatch(html, /Snow and Lawn Early Black Friday/);
   const buttons = html.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
-  assert.equal(buttons.some(button => button.includes(`>${regular.name}</h6>`)), true);
+  assert.equal(buttons.some(button => button.includes(`aria-label="Select package: ${regular.name}"`)), true);
   assert.match(html, /Individual Yarbo Equipment/);
 });
 
