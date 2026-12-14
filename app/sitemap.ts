@@ -18,6 +18,7 @@ const PUBLIC_ROUTES = [
   "/service",
   "/reviews",
   "/referral-program",
+  "/privacy-policy",
   "/featured-businesses",
   "/dealer-tech-resources",
   "/ids-in-action",
