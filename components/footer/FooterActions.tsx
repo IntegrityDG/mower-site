@@ -17,6 +17,7 @@ export default function FooterActions({ className = "" }: { className?: string }
       </Link>
       <Link href="/remote-assistance" className={secondaryClassName}>Remote Assistance</Link>
       <EquipmentReturnPolicyModal />
+      <Link href="/privacy-policy" className={secondaryClassName}>Privacy Policy</Link>
     </div>
   );
 }

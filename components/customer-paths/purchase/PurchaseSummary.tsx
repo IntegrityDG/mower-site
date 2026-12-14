@@ -1,3 +1,4 @@
+import Link from "next/link";
 import YarboCoreInclusions from "@/components/equipment/YarboCoreInclusions";
 import YarboPriceDisplay from "@/components/equipment/YarboPriceDisplay";
 import PreorderNotice from "@/components/equipment/PreorderNotice";
@@ -162,6 +163,12 @@ export default function PurchaseSummary({
           {submitStatus === "submitting" ? "Processing..." : buttonLabel}
         </button>
       )}
+
+      <p className="mt-3 text-center text-sm">
+        <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-800 underline underline-offset-4">
+          Privacy Policy (opens in a new tab)
+        </Link>
+      </p>
 
       {submitStatus === "error" && (
         <div className="mt-4 rounded-2xl border border-red-300 bg-red-50 px-5 py-4 text-sm font-semibold leading-6 text-red-900">
