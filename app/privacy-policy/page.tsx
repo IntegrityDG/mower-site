@@ -22,6 +22,7 @@ export default function PrivacyPolicyPage() {
         </header>
         <section className="space-y-3 rounded-2xl border border-emerald-100 bg-white p-5 sm:p-6">
           <h2 className="text-xl font-extrabold tracking-tight text-emerald-950">1. Information we collect</h2>
+          <p>For purchases, quotes and service, IDS collects the contact information and the quote, order or service details we need to help you. If you use our review or Dealer &amp; Tech Community features, we also receive the information you choose to submit there. Website analytics is described separately below.</p>
           <ul className="list-disc space-y-2 pl-5">
           <li><strong>Contact and order details:</strong> Your name, email, phone number, business name if supplied, billing and delivery addresses, products or services ordered, and payment and refund status.</li>
           <li><strong>Quotes, service, and support:</strong> Information you submit about a property, equipment, purchase or service history, including model or serial numbers, photos or other attachments you send, and your communications with us.</li>
@@ -38,7 +39,8 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-3 rounded-2xl border border-emerald-100 bg-white p-5 sm:p-6">
           <h2 className="text-xl font-extrabold tracking-tight text-emerald-950">3. Who receives information</h2>
           <p>We share information needed for the task with providers that host and operate the site, process payments, deliver messages, fulfill and ship orders, or help with authorized service and warranty work. For example, a manufacturer or distributor shipping an order directly to you may receive the order and delivery details it needs. If you choose a financing option, the provider’s privacy policy governs information you submit to it.</p>
-          <p>We use Stripe for online payment processing. Payment credentials entered on Stripe’s checkout are handled by Stripe; IDS receives order and payment details needed to fulfill and reconcile transactions. See <a className="break-words font-semibold text-emerald-800 underline underline-offset-4" href="https://stripe.com/privacy">Stripe’s Privacy Policy</a>.</p>
+          <p>Stripe processes our online payments. Full card or bank details you enter directly in Stripe Checkout are handled by Stripe and are not stored by IDS. Stripe may save a payment method for recurring charges you authorize or when you choose to save it for future use. IDS receives the order details and payment status we need to fulfill orders, handle refunds and keep our records. See <a className="break-words font-semibold text-emerald-800 underline underline-offset-4" href="https://stripe.com/privacy">Stripe’s Privacy Policy</a>.</p>
+          <p>Other companies may collect information directly from you when you use their services. We don’t control what they collect for their own purposes or what you choose to share or allow with them. Their own privacy policies and settings apply to that collection. This IDS policy still applies to the information we collect or share.</p>
           <p>We may also disclose information when required by law, to protect the site or our customers, or to respond to suspected fraud or security incidents.</p>
         </section>
         <section className="space-y-3 rounded-2xl border border-emerald-100 bg-white p-5 sm:p-6">
