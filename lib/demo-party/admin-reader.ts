@@ -5,6 +5,7 @@ type AdminRpc = (requestId: string) => PromiseLike<AdminRpcResult>;
 
 const appointmentStatuses = ["pending", "approved", "denied", "cancelled"] as const;
 const paymentStatuses = ["not_started", "creating", "checkout_open", "paid", "partially_refunded", "refunded"] as const;
+const appointmentPaymentStatuses = [...paymentStatuses, "waived"] as const;
 
 function object(value: unknown, name: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`Invalid ${name} payload.`);
@@ -41,7 +42,7 @@ export function adminDemoPartyFromRpc(value: unknown): AdminDemoPartyDetail {
     appointment: {
       requested_start_at: String(appointment.requested_start_at),
       status: enumValue(appointment.status, appointmentStatuses, "appointment status"),
-      payment_status: enumValue(appointment.payment_status, paymentStatuses, "appointment payment status"),
+      payment_status: enumValue(appointment.payment_status, appointmentPaymentStatuses, "appointment payment status"),
     },
     party: party ? {
       property_relationship: String(party.property_relationship),

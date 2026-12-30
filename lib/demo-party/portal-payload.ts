@@ -1,7 +1,7 @@
 import type { DemoPartyGuest, DemoPartyPortal } from "./types";
 
 const portalStatuses = ["pending", "approved", "denied", "cancelled"] as const;
-const paymentStatuses = ["not_started", "creating", "checkout_open", "paid", "partially_refunded", "refunded"] as const;
+const paymentStatuses = ["not_started", "creating", "checkout_open", "paid", "partially_refunded", "refunded", "waived"] as const;
 const demoFormats = ["private", "party"] as const;
 const qualificationStatuses = ["pending", "qualifying", "not_qualifying"] as const;
 

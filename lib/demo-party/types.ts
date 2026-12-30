@@ -54,7 +54,7 @@ export type DemoPartyPortal = {
   requestedStartAt: string;
   equipmentInterest: string | null;
   status: "pending" | "approved" | "denied" | "cancelled";
-  paymentStatus: "not_started" | "creating" | "checkout_open" | "paid" | "partially_refunded" | "refunded";
+  paymentStatus: "not_started" | "creating" | "checkout_open" | "paid" | "partially_refunded" | "refunded" | "waived";
   amountPaidCents: number;
   amountRefundedCents: number;
   demoFormat: DemoFormat;
@@ -69,7 +69,7 @@ export type AdminDemoPartyDetail = {
   appointment: {
     requested_start_at: string;
     status: "pending" | "approved" | "denied" | "cancelled";
-    payment_status: "not_started" | "creating" | "checkout_open" | "paid" | "partially_refunded" | "refunded";
+    payment_status: "not_started" | "creating" | "checkout_open" | "paid" | "partially_refunded" | "refunded" | "waived";
   };
   party: {
     property_relationship: string;

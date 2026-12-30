@@ -7,8 +7,8 @@ export default function BenefitOrderAuthorization({ token, portal }: { token: st
   const [message, setMessage] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState(portal.benefitCheckoutUrl);
   const [busy, setBusy] = useState(false);
-  const paid = ["paid", "partially_refunded", "refunded"].includes(portal.paymentStatus);
-  if (portal.status !== "approved" || portal.demoFormat !== "party" || !paid || portal.benefits.qualifyingGuests === 0) return null;
+  const confirmed = ["paid", "partially_refunded", "refunded", "waived"].includes(portal.paymentStatus);
+  if (portal.status !== "approved" || portal.demoFormat !== "party" || !confirmed || portal.benefits.qualifyingGuests === 0) return null;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

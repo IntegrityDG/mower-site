@@ -34,7 +34,7 @@ export async function POST(_request: Request, context: { params: Promise<{ token
     return Response.json({ state: "checkout", url: session.url }, { headers: noStore });
   } catch (error) {
     const message = String((error as { message?: string })?.message ?? "");
-    if (/payment_not_approved|portal|invalid token/i.test(message)) return Response.json({ error: "Payment is not available from this link." }, { status: 403, headers: noStore });
+    if (/payment_not_approved|demo_fee_waived|portal|invalid token/i.test(message)) return Response.json({ error: "Payment is not available from this link." }, { status: 403, headers: noStore });
     console.error("Demo Checkout creation failed", {
       errorName: error instanceof Error ? error.name : "UnknownError",
     });

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type Stripe from "stripe";
 
 import { servicesSchedulingPage } from "./helpers/installation-service-page";
+import BenefitOrderAuthorization from "../components/services-scheduling/BenefitOrderAuthorization";
 import HostPortal from "../components/services-scheduling/HostPortal";
 import { APPOINTMENT_TYPE_CONFIG, APPOINTMENT_TYPES_IN_ORDER, DEMO_APPOINTMENT_BUFFER_MINUTES } from "../lib/scheduling/config";
 import { appointmentRangesConflict, generateAppointmentSlots } from "../lib/scheduling/availability";
@@ -384,6 +385,23 @@ test("every customer-facing Demo Party terms surface states the fixed Tier 1 ref
   };
   const portalMarkup = renderToStaticMarkup(<HostPortal token={"A".repeat(43)} initial={partyPortal} />);
   assert.ok(portalMarkup.includes(expected), "secure Demo Party host portal must render the complete disclaimer");
+  const waivedMarkup = renderToStaticMarkup(<HostPortal token={"A".repeat(43)} initial={{
+    ...partyPortal, paymentStatus: "waived", amountPaidCents: 0,
+    benefits: { qualifyingGuests: 2, feeRefundCents: 0, baseMachineDiscountCents: 4_000 },
+  }} />);
+  assert.match(waivedMarkup, /Confirmed — Fee Waived/);
+  assert.match(waivedMarkup, /Add registered guest/);
+  const waivedBenefit = renderToStaticMarkup(<BenefitOrderAuthorization token={"A".repeat(43)} portal={{
+    ...partyPortal, paymentStatus: "waived", amountPaidCents: 0,
+    benefits: { qualifyingGuests: 2, feeRefundCents: 0, baseMachineDiscountCents: 4_000 },
+  }} />);
+  assert.match(waivedBenefit, /Apply machine benefit securely/);
+  assert.doesNotMatch(waivedMarkup, /Pay \$100 securely|Payment received/);
+  const unpaidMarkup = renderToStaticMarkup(<HostPortal token={"A".repeat(43)} initial={{
+    ...partyPortal, paymentStatus: "not_started", amountPaidCents: 0,
+  }} />);
+  assert.match(unpaidMarkup, /Pay \$100 securely/);
+  assert.doesNotMatch(unpaidMarkup, /Add registered guest/);
   const fullGuestListMarkup = renderToStaticMarkup(<HostPortal token={"A".repeat(43)} initial={{ ...partyPortal, guests: Array.from({ length: 5 }, (_, index) => ({ id: `guest-${index}`, fullName: `Guest ${index + 1}`, email: `guest${index + 1}@example.com`, phone: "555-555-1212", qualificationStatus: "pending" as const })) }} />);
   assert.doesNotMatch(fullGuestListMarkup, /Add registered guest/);
   assert.match(fullGuestListMarkup, /guest list is full at 5 invited guests/);
@@ -394,8 +412,8 @@ test("every customer-facing Demo Party terms surface states the fixed Tier 1 ref
 
   assert.ok(DEMO_PARTY_CONFIRMATION_SUMMARY.includes(expected), "Demo Party confirmation copy must include the complete disclaimer");
   assert.match(notifications, /const partySummary = DEMO_PARTY_CONFIRMATION_SUMMARY/);
-  assert.match(notifications, /request\.demoFormat === "party" \? `\$\{partySummary\}/);
-  assert.match(notifications, /request\.demoFormat === "party" \? `<p>\$\{escapeHtml\(partySummary\)\}<\/p>`/);
+  assert.match(notifications, /request\.demoFormat === "party" \? `\$\{summary\}/);
+  assert.match(notifications, /request\.demoFormat === "party" \? `<p>\$\{escapeHtml\(summary\)\}<\/p>`/);
 
   const customerFacingCopy = [servicePage, requestForm, hostPortal, notifications, DEMO_PARTY_CONFIRMATION_SUMMARY, DEMO_PARTY_DISCLAIMER].join("\n");
   assert.doesNotMatch(customerFacingCopy, /(?:can|may|will|could|does|do)\s+(?:advance|progress|escalate)\s+to Tier 2/i);
@@ -739,4 +757,17 @@ test("Demo approval and payment remain separate server-authoritative states", ()
   assert.match(demoCheckoutRoute, /getStripeConfiguration\(\)/);
   assert.doesNotMatch(demoCheckoutRoute, /new URL\(request\.url\)|payment_status.*paid|applyDemoPayment/);
   assert.match(webhook, /reconcileDemoCheckoutSession[\s\S]*applyDemoPayment/);
+});
+
+test("a Demo Party fee waiver never fabricates a paid record or a refund", () => {
+  const waiver = source("supabase/migrations/20261230014500_demo_party_fee_waiver.sql");
+  const transition = waiver.split("if p_action='approve_waived' then")[1].split("elsif p_action='approve' then")[0];
+  assert.match(transition, /current_format<>'party'/);
+  assert.match(transition, /current_status<>'pending'/);
+  assert.match(transition, /payment_status='waived'/);
+  assert.doesNotMatch(transition, /insert into scheduling_private.demo_payments/);
+  assert.match(waiver, /payment_status='waived'\s*\) then 0 else qualifying_count\*2000 end/);
+  assert.match(waiver, /base_discount:=qualifying_count\*2000/);
+  assert.match(waiver, /payment_status='waived' then raise exception 'demo_fee_waived'/);
+  assert.match(waiver.split("function public.scheduling_link_demo_party_referral")[1], /request_row.payment_status not in \('paid','partially_refunded','refunded','waived'\)/);
 });
