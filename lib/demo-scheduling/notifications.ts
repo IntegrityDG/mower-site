@@ -71,7 +71,7 @@ export async function notifyNewDemoRequest(request: DemoRequest) {
     result.customer = await deliver(request, "customer_request_received", () => sendDemoEmail({
       to: request.customerEmail,
       subject: "IDS Demo Request Received",
-      text: `Hello ${request.customerName},\n\nIDS received your ${request.demoFormat === "party" ? "Demo Party" : "Private Demo"} request for ${humanDemoTime(request.requestedStartAt, request.requestedEndAt)} at ${request.propertyAddress}.\n\nYour request is pending individual IDS review. Submission does not reserve or confirm the appointment, and no payment has been collected. If approved, IDS will send a private link for the fixed $100 reservation and travel fee.\n\nContact IDS: ${SITE_CONTACT.email.display}`,
+      text: `Hello ${request.customerName},\n\nIDS received your ${request.demoFormat === "party" ? "Demo Party" : "Private Demo"} request for ${humanDemoTime(request.requestedStartAt, request.requestedEndAt)} at ${request.propertyAddress}.\n\nYour request is pending individual IDS review. Submission does not reserve or confirm the appointment, and no payment has been collected. The standard reservation and travel fee is $100. IDS will send payment instructions if a fee is due after approval.\n\nContact IDS: ${SITE_CONTACT.email.display}`,
     }));
   } catch { result.customer = "failed"; }
   return result;
@@ -107,11 +107,13 @@ export async function notifyDemoPaymentConfirmed(request: DemoRequest, token: st
     result.customer = await deliver(request, type, async () => {
       const secureUrl = portalUrl(token ?? await issuePortalToken(request.id));
       const partySummary = DEMO_PARTY_CONFIRMATION_SUMMARY;
+      const waived = request.paymentStatus === "waived";
+      const summary = waived ? partySummary.replace("The fee refund and machine discount each earn $20 per qualifying guest, up to $100.", "IDS waived your reservation fee, so there is no fee refund. Your machine discount still earns $20 per qualifying guest, up to $100.") : partySummary;
       await sendDemoEmail({
         to: request.customerEmail,
         subject: request.demoFormat === "party" ? "Your IDS Demo Party Is Confirmed" : "Your IDS Private Demo Is Confirmed",
-        text: `Hello ${request.customerName},\n\nYour $100 payment was verified and your appointment is confirmed for ${humanDemoTime(request.requestedStartAt, request.requestedEndAt)} at ${request.propertyAddress}.\n\nEquipment interest: ${request.equipmentInterest ?? "Not specified"}.\n\n${request.demoFormat === "party" ? "Manage Guest List" : "Manage secure appointment"}:\n${secureUrl}\n\n${request.demoFormat === "party" ? `${partySummary}\n\n` : ""}Contact IDS: ${SITE_CONTACT.email.display}`,
-        html: `<p>Hello ${escapeHtml(request.customerName)},</p><p>Your <strong>$100 payment was verified</strong> and your appointment is confirmed for ${escapeHtml(humanDemoTime(request.requestedStartAt, request.requestedEndAt))} at ${escapeHtml(request.propertyAddress)}.</p><p>Equipment interest: ${escapeHtml(request.equipmentInterest ?? "Not specified")}.</p><p>${emailButton(request.demoFormat === "party" ? "Manage Guest List" : "Manage Secure Appointment", secureUrl)}</p>${request.demoFormat === "party" ? `<p>${escapeHtml(partySummary)}</p>` : ""}<p>Contact IDS: ${escapeHtml(SITE_CONTACT.email.display)}</p>`,
+        text: `Hello ${request.customerName},\n\n${waived ? "IDS waived the $100 fee. Your appointment is confirmed for" : "Your $100 payment was verified and your appointment is confirmed for"} ${humanDemoTime(request.requestedStartAt, request.requestedEndAt)} at ${request.propertyAddress}.\n\nEquipment interest: ${request.equipmentInterest ?? "Not specified"}.\n\n${request.demoFormat === "party" ? "Manage Guest List" : "Manage secure appointment"}:\n${secureUrl}\n\n${request.demoFormat === "party" ? `${summary}\n\n` : ""}Contact IDS: ${SITE_CONTACT.email.display}`,
+        html: `<p>Hello ${escapeHtml(request.customerName)},</p><p>${waived ? "IDS waived the $100 fee. Your appointment is confirmed for" : "Your <strong>$100 payment was verified</strong> and your appointment is confirmed for"} ${escapeHtml(humanDemoTime(request.requestedStartAt, request.requestedEndAt))} at ${escapeHtml(request.propertyAddress)}.</p><p>Equipment interest: ${escapeHtml(request.equipmentInterest ?? "Not specified")}.</p><p>${emailButton(request.demoFormat === "party" ? "Manage Guest List" : "Manage Secure Appointment", secureUrl)}</p>${request.demoFormat === "party" ? `<p>${escapeHtml(summary)}</p>` : ""}<p>Contact IDS: ${escapeHtml(SITE_CONTACT.email.display)}</p>`,
         attachments: [attachment(request, request.customerEmail, request.customerName)],
       });
     });
@@ -133,7 +135,7 @@ export async function retryFailedDemoNotifications(request: DemoRequest) {
     information: await notifyDemoMoreInformation(request).catch(() => "failed"),
   };
   if (request.status === "pending") return { newRequest: await notifyNewDemoRequest(request).catch(() => "failed") };
-  if (request.status === "approved" && ["paid", "partially_refunded", "refunded"].includes(request.paymentStatus ?? "")) {
+  if (request.status === "approved" && ["paid", "partially_refunded", "refunded", "waived"].includes(request.paymentStatus ?? "")) {
     return notifyDemoPaymentConfirmed(request, null);
   }
   if (request.status === "approved") return notifyDemoApproval(request);

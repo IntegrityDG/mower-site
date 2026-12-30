@@ -44,7 +44,7 @@ export default function AdminPartyExtras({ appointmentId }: { appointmentId: str
     if (response.ok) await load();
   }
   if (!detail?.party) return null;
-  const referralAvailable = detail.appointment?.status === "approved" && ["paid", "partially_refunded", "refunded"].includes(detail.appointment.payment_status ?? "");
+  const referralAvailable = detail.appointment?.status === "approved" && ["paid", "partially_refunded", "refunded", "waived"].includes(detail.appointment.payment_status ?? "");
   const qualifying = referralAvailable ? detail.guests.filter((guest) => guest.qualification_status === "qualifying") : [];
   const arrival = detail.appointment?.requested_start_at ? new Date(Date.parse(detail.appointment.requested_start_at) + Number(detail.party.guest_arrival_offset_minutes ?? 120) * 60_000) : null;
   return <section className="mt-8 grid gap-6 lg:grid-cols-2">
